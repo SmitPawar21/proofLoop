@@ -13,6 +13,8 @@ const { authenticate, authorize } = require('./middleware/auth');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
+app.disable('x-powered-by');
+if (env.trustProxy) app.set('trust proxy', env.trustProxy);
 
 app.use(
   cors({

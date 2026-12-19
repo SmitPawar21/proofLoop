@@ -9,6 +9,8 @@ ProofLoop is a MERN app split into two independent packages:
 Browser ──> Vite dev server (:5173) ──/api proxy──> Express (:5000) ──> MongoDB
 ```
 
+In production the client is a static build that calls the API at `VITE_API_URL` (a different origin), so CORS is required and `CLIENT_URL` must list the frontend's origin.
+
 In development, the client calls relative `/api/...` URLs and Vite forwards them to Express, so there are no cross-origin requests. CORS is still set up on the server (allowed origins come from `CLIENT_URL`) for when the client is hosted on a different origin.
 
 ## Folder structure
@@ -18,6 +20,7 @@ ProofLoop/
 ├── client/
 │   ├── index.html
 │   ├── vite.config.js        # Vite, Tailwind plugin, /api proxy, Vitest config
+│   ├── vercel.json           # SPA rewrite so deep links load index.html
 │   └── src/
 │       ├── main.jsx          # React entry point (BrowserRouter)
 │       ├── App.jsx           # AuthProvider, navbar and route table
@@ -36,23 +39,24 @@ ProofLoop/
 │   │   ├── models/           # Mongoose schemas (User, Task, Submission, AuditLog, Notification)
 │   │   ├── routes/           # URL → controller mapping
 │   │   ├── controllers/      # Request handlers
-│   │   ├── middleware/       # authenticate/authorize, Multer upload, notFound + error handler
+│   │   ├── middleware/       # authenticate/authorize, login limiter, Multer upload, notFound + error handler
 │   │   ├── validators/       # Request body and file validation
 │   │   ├── services/         # cloudinary.js (the only code that talks to Cloudinary), activity.js (audit + notification writes)
 │   │   └── utils/            # httpError helper
 │   ├── scripts/              # make-admin CLI, Stage 5 status migration
 │   └── tests/                # Jest + Supertest (in-memory MongoDB)
 ├── screenshots/              # Desktop and mobile captures of each main screen
+├── render.yaml               # Render blueprint for the API (see DEPLOYMENT.md)
 └── docs/
 ```
 
-Authentication is described in [AUTH.md](AUTH.md), task management in [TASKS.md](TASKS.md), evidence submission in [EVIDENCE.md](EVIDENCE.md), reviews in [REVIEWS.md](REVIEWS.md), the audit trail, dashboard statistics and notifications in [ACTIVITY.md](ACTIVITY.md), and testing in [TESTING.md](TESTING.md).
+Authentication is described in [AUTH.md](AUTH.md), task management in [TASKS.md](TASKS.md), evidence submission in [EVIDENCE.md](EVIDENCE.md), reviews in [REVIEWS.md](REVIEWS.md), the audit trail, dashboard statistics and notifications in [ACTIVITY.md](ACTIVITY.md), testing in [TESTING.md](TESTING.md), and deployment in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Key decisions
 
 - **`app.js` is separate from `server.js`.** Tests import the app without opening a port or connecting to a database.
 - **All config is read in one place:** `config/env.js`. Nothing else reads `process.env` directly.
-- **Errors go through one handler.** Routes throw an error or call `next(err)`, optionally with a `statusCode`. Express 5 forwards rejected promises from async handlers automatically, so no `asyncHandler` wrapper is needed. Unknown routes return a JSON 404. Stack traces are only included in development.
+- **Errors go through one handler.** Routes throw an error or call `next(err)`, optionally with a `statusCode`. Express 5 forwards rejected promises from async handlers automatically, so no `asyncHandler` wrapper is needed. Unknown routes return a JSON 404. Stack traces are only included in development. In production, unexpected 5xx messages are replaced with "Internal server error"; errors made with `httpError` keep their message, because it was written for the user.
 - **The server fails fast.** If MongoDB can't be reached within 5 seconds at startup, the process exits with a clear message instead of running without a database.
 - **The health check reports the database state.** `GET /api/health` returns the API status plus the Mongoose connection state, so you can tell an API outage apart from a database outage.
 - **CommonJS on the server, ES modules on the client.** Jest works with CommonJS without extra setup. Vite expects ES modules.

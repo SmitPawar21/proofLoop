@@ -53,6 +53,8 @@ Routes are protected with `authorize(...roles)`, for example `router.get('/x', a
 - **Roles from the client are ignored.** Registration reads only name, email and password. The role in the token isn't trusted either: it isn't in the token at all and is read from the database on every request, so a role change or a deleted account takes effect immediately.
 - **The API enforces access on its own.** React route guards only decide which page to show. Every protected endpoint checks the token and the role itself.
 - **Inputs are checked strictly.** Fields that aren't strings (for example `{ "$gt": "" }`) are treated as empty, which blocks attempts to inject MongoDB query operators.
+- **Repeated failed logins are slowed down.** After 10 failed attempts for the same email from the same IP within 15 minutes, login returns 429 with a `Retry-After` header until the window passes. A successful login clears the count. The counter lives in memory (`middleware/loginLimiter.js`), so it resets when the server restarts and isn't shared between instances. Behind a proxy, set `TRUST_PROXY=1` so the real visitor IP is used.
+- **Login doesn't reveal which emails exist.** An unknown email and a wrong password get the same 401 message, and an unknown email still runs a bcrypt comparison (against a dummy hash), so both take about the same time.
 - **`JWT_SECRET` comes from the environment.** The server refuses to start if it is missing or shorter than 32 characters. Only HS256 is accepted, so unsigned (`alg: none`) tokens are rejected.
 
 ## Known limitations
@@ -60,5 +62,5 @@ Routes are protected with `authorize(...roles)`, for example `router.get('/x', a
 - **The token is stored in `localStorage`.** This is simple, but any script injected into the page (XSS) could read it. An httpOnly cookie would be safer but needs CSRF protection. The short token lifetime limits the damage.
 - **A token can't be revoked before it expires.** Logout only clears it in the browser. Deleting the user or changing their role still takes effect immediately, because the user is reloaded on each request.
 - **There are no refresh tokens.** Users log in again after `JWT_EXPIRES_IN`.
-- **Login has no rate limiting or account lockout yet.**
-- **Login timing can reveal whether an email is registered,** because an unknown email skips the bcrypt check and responds faster.
+- **The login limiter is per server process.** It is held in memory, so it resets on restart and doesn't work across several instances. A shared store (for example Redis) would be needed for that.
+- **Registration still says when an email is taken** (409). That is needed for a usable sign-up form, but it does let someone check whether an email has an account.

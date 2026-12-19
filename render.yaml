@@ -1,0 +1,33 @@
+# Render Blueprint for the ProofLoop API (the React client is deployed separately, see docs/DEPLOYMENT.md).
+# Secrets are marked sync: false so Render asks for them in the dashboard; nothing secret lives in this file.
+services:
+  - type: web
+    name: proofloop-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: BCRYPT_ROUNDS
+        value: "12"
+      - key: CLOUDINARY_FOLDER
+        value: proofloop/evidence
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

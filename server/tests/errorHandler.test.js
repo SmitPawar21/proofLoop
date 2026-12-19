@@ -1,6 +1,8 @@
 const express = require('express');
 const request = require('supertest');
 const app = require('../src/app');
+const env = require('../src/config/env');
+const httpError = require('../src/utils/httpError');
 const { notFound, errorHandler } = require('../src/middleware/errorHandler');
 
 // A small app that reuses the real middleware with routes that fail on purpose.
@@ -18,6 +20,9 @@ function buildFailingApp() {
     const error = new Error('Invalid input');
     error.statusCode = 400;
     next(error);
+  });
+  testApp.get('/unavailable', () => {
+    throw httpError(503, 'File uploads are not configured on the server. Submit a link instead');
   });
   testApp.post('/echo', (req, res) => res.json(req.body));
 
@@ -71,5 +76,28 @@ describe('Error handling', () => {
     const res = await request(failingApp).get('/sync-error');
 
     expect(res.body.stack).toBeUndefined();
+  });
+
+  describe('in production', () => {
+    const original = env.nodeEnv;
+    beforeAll(() => { env.nodeEnv = 'production'; });
+    afterAll(() => { env.nodeEnv = original; });
+
+    it('hides the message of unexpected server errors', async () => {
+      const res = await request(failingApp).get('/sync-error');
+
+      expect(res.status).toBe(500);
+      expect(res.body.message).toBe('Internal server error');
+      expect(res.body.stack).toBeUndefined();
+    });
+
+    // Regression: the 503/502 upload messages were replaced by "Internal server error" in production.
+    it('keeps messages written for the user on 5xx errors made with httpError', async () => {
+      const res = await request(failingApp).get('/unavailable');
+
+      expect(res.status).toBe(503);
+      expect(res.body.message).toBe('File uploads are not configured on the server. Submit a link instead');
+      expect(res.body.stack).toBeUndefined();
+    });
   });
 });

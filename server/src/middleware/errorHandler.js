@@ -18,7 +18,9 @@ function errorHandler(err, req, res, next) {
   }
 
   res.status(statusCode).json({
-    message: isServerError && env.nodeEnv === 'production' ? 'Internal server error' : err.message,
+    // Unexpected 5xx messages may reveal internals, so production hides them.
+    // Errors made with httpError (e.g. 503 "uploads not configured") are meant for the user.
+    message: isServerError && !err.expose && env.nodeEnv === 'production' ? 'Internal server error' : err.message,
     ...(err.details && { errors: err.details }),
     ...(env.nodeEnv === 'development' && isServerError && { stack: err.stack }),
   });

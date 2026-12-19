@@ -28,6 +28,9 @@
     "supertest": "^7.3.2"
   },
   "private": true,
+  "engines": {
+    "node": ">=20.19"
+  },
   "jest": {
     "testEnvironment": "node",
     "setupFiles": [
