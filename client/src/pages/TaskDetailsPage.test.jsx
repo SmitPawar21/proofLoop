@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeTask, renderApp, requestBody, signInAs, users } from '../test/utils';
@@ -60,7 +60,9 @@ describe('Task details page', () => {
     renderApp('/tasks/t1');
 
     await screen.findByRole('heading', { name: 'Write onboarding guide' });
-    expect(screen.queryByRole('button')).toHaveTextContent('Log out'); // the only button on the page
+    // No Start, Edit, Delete or Submit controls in the page itself (the navbar has its own buttons).
+    expect(within(screen.getByRole('main')).queryAllByRole('button')).toHaveLength(0);
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: /submit|edit/i })).toBeNull();
   });
 
   it('shows "Task not found" for a task the user cannot see', async () => {

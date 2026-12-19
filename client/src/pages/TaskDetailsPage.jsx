@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import ActivityLog from '../components/ActivityLog';
 import ReviewDecision from '../components/ReviewDecision';
 import SubmissionHistory from '../components/SubmissionHistory';
 import { OverdueBadge, PriorityBadge, StatusBadge } from '../components/TaskBadges';
@@ -159,6 +160,9 @@ function TaskDetailsPage() {
           <p className="text-sm text-slate-500">Loading evidence…</p>
         )}
       </section>
+
+      {/* Re-fetched when the status changes, e.g. after "Start task". */}
+      <ActivityLog taskId={task.id} refreshKey={task.status} />
     </main>
   );
 }

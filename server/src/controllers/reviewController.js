@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Submission = require('../models/Submission');
 const Task = require('../models/Task');
 const httpError = require('../utils/httpError');
+const { recordAudit, notify } = require('../services/activity');
 const { findVisibleTask } = require('./taskController');
 
 const REVIEW_POPULATE = [
@@ -92,7 +93,31 @@ async function decide(req, res, decision) {
     }
   }
 
-  res.json({ submission: await updated.populate(REVIEW_POPULATE) });
+  await updated.populate(REVIEW_POPULATE);
+
+  // Recorded only once the decision and the task update have both succeeded.
+  const approved = decision === 'Approved';
+  const title = updated.task?.title || 'your task';
+  await Promise.all([
+    recordAudit({
+      actor: req.user._id,
+      action: approved ? 'submission.approved' : 'submission.rejected',
+      task: submission.task,
+      submission: updated._id,
+      details: { version: updated.version, ...(reason && { reason }) },
+    }),
+    notify({
+      recipient: updated.submittedBy._id,
+      type: approved ? 'submission.approved' : 'submission.rejected',
+      message: approved
+        ? `Version ${updated.version} of "${title}" was approved`
+        : `Version ${updated.version} of "${title}" was rejected: ${reason}`.slice(0, 300),
+      task: submission.task,
+      submission: updated._id,
+    }),
+  ]);
+
+  res.json({ submission: updated });
 }
 
 const approveSubmission = (req, res) => decide(req, res, 'Approved');

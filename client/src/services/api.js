@@ -118,3 +118,11 @@ export const rejectSubmission = (id, reason) =>
 export const getUsers = () => request('/api/users');
 export const updateUserRole = (id, role) =>
   request(`/api/users/${id}/role`, { method: 'PATCH', body: { role } });
+
+export const getTaskActivity = (taskId) => request(`/api/tasks/${taskId}/activity`);
+export const getStats = () => request('/api/stats');
+
+export const getNotifications = () => request('/api/notifications');
+export const getUnreadCount = () => request('/api/notifications/unread-count');
+export const markNotificationRead = (id) => request(`/api/notifications/${id}/read`, { method: 'PATCH' });
+export const markAllNotificationsRead = () => request('/api/notifications/read-all', { method: 'PATCH' });

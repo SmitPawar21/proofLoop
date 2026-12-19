@@ -36,12 +36,22 @@ export function mockApi(routes = {}) {
     'GET /api/tasks/my': { body: { tasks: [] } },
     'GET /api/reviews/queue': { body: { submissions: [] } },
     'GET /api/reviews/history': { body: { submissions: [] } },
+    'GET /api/stats': { body: { stats: {} } },
+    'GET /api/notifications': { body: { notifications: [], unreadCount: 0 } },
+    'GET /api/notifications/unread-count': { body: { unreadCount: 0 } },
     ...routes,
   };
   const fetchMock = vi.fn(async (url, options = {}) => {
     const route = routes[`${options.method || 'GET'} ${url}`];
-    // Submission history defaults to empty for any task.
-    const fallback = (options.method || 'GET') === 'GET' && url.endsWith('/submissions') ? { body: { submissions: [] } } : undefined;
+    // Submission history and activity default to empty for any task.
+    const isGet = (options.method || 'GET') === 'GET';
+    const fallback = !isGet
+      ? undefined
+      : url.endsWith('/submissions')
+        ? { body: { submissions: [] } }
+        : url.endsWith('/activity')
+          ? { body: { activity: [] } }
+          : undefined;
     const { status = 200, body = {} } = route || fallback || { status: 404, body: { message: 'Not mocked' } };
     return { ok: status < 400, status, json: async () => body };
   });

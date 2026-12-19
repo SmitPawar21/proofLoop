@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import DashboardStats from '../components/DashboardStats';
 import { SubmissionStatusBadge } from '../components/TaskBadges';
 import { getReviewHistory, getReviewQueue } from '../services/api';
 import { EVIDENCE_TYPES } from '../utils/submissions';
@@ -52,6 +53,10 @@ function ReviewDashboardPage() {
     <main className="mx-auto max-w-4xl p-6">
       <h1 className="text-2xl font-semibold text-slate-900">Reviews</h1>
       <p className="mt-1 text-slate-600">Check submitted evidence and approve or reject it.</p>
+
+      <div className="mt-6">
+        <DashboardStats />
+      </div>
 
       <div role="tablist" aria-label="Review lists" className="mt-6 flex gap-1 border-b border-slate-200">
         {TABS.map(({ id, label }) => (

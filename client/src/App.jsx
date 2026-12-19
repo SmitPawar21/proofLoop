@@ -25,7 +25,7 @@ function App() {
           <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
           <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
 
-          <Route path="/admin" element={adminOnly(<TaskDashboardPage title="Tasks" description="Create, assign and track every task." />)} />
+          <Route path="/admin" element={adminOnly(<TaskDashboardPage showStats title="Tasks" description="Create, assign and track every task." />)} />
           <Route path="/admin/tasks/new" element={adminOnly(<TaskFormPage />)} />
           <Route path="/admin/tasks/:id/edit" element={adminOnly(<TaskFormPage />)} />
           <Route path="/admin/users" element={adminOnly(<UsersPage />)} />
@@ -34,7 +34,7 @@ function App() {
             path="/contributor"
             element={
               <ProtectedRoute roles={['contributor']}>
-                <TaskDashboardPage mine title="My tasks" description="Tasks assigned to you." />
+                <TaskDashboardPage mine showStats title="My tasks" description="Tasks assigned to you." />
               </ProtectedRoute>
             }
           />

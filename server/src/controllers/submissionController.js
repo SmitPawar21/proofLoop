@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Submission = require('../models/Submission');
 const cloudinary = require('../services/cloudinary');
 const httpError = require('../utils/httpError');
+const { recordAudit } = require('../services/activity');
 const { findVisibleTask } = require('./taskController');
 const { validateSubmission } = require('../validators/submissionValidators');
 
@@ -77,6 +78,14 @@ async function createSubmission(req, res) {
     task.status = 'In Progress';
     await task.save();
   }
+
+  await recordAudit({
+    actor: req.user._id,
+    action: submission.version === 1 ? 'submission.submitted' : 'submission.resubmitted',
+    task: task._id,
+    submission: submission._id,
+    details: { version: submission.version, type: submission.type },
+  });
 
   res.status(201).json({ submission: await submission.populate(POPULATE) });
 }

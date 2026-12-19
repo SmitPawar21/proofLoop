@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 const Task = require('../models/Task');
 const Submission = require('../models/Submission');
 const cloudinary = require('../services/cloudinary');
+const Notification = require('../models/Notification');
+const { recordAudit, notify } = require('../services/activity');
 const User = require('../models/User');
 const httpError = require('../utils/httpError');
 const { validateTask, validateFilters, ASSIGNEE_ERROR } = require('../validators/taskValidators');
@@ -57,10 +59,36 @@ async function findVisibleTask(id, user) {
   return task;
 }
 
+// Returns the contributor (id and name), or fails validation.
 async function ensureContributor(id) {
-  if (!(await User.exists({ _id: id, role: 'contributor' }))) {
-    throw httpError(400, 'Validation failed', { assignedTo: ASSIGNEE_ERROR });
+  const user = await User.findOne({ _id: id, role: 'contributor' }).select('name');
+  if (!user) throw httpError(400, 'Validation failed', { assignedTo: ASSIGNEE_ERROR });
+  return user;
+}
+
+const person = (user) => ({ id: user.id, name: user.name });
+
+function notifyAssignee(task, assignee, actor) {
+  return notify({
+    recipient: assignee._id,
+    type: 'task.assigned',
+    message: `${actor.name} assigned you "${task.title}"`,
+    task: task._id,
+  });
+}
+
+// Field-by-field differences for the audit trail. Description text isn't
+// copied into the log; only the fact that it changed.
+function describeChanges(task, data) {
+  const changes = {};
+  for (const field of ['title', 'description', 'priority', 'deadline']) {
+    if (data[field] === undefined) continue;
+    const before = field === 'deadline' ? task.deadline.toISOString() : task[field];
+    const after = field === 'deadline' ? data.deadline.toISOString() : data[field];
+    if (before === after) continue;
+    changes[field] = field === 'description' ? { changed: true } : { from: before, to: after };
   }
+  return changes;
 }
 
 // GET /api/tasks: every role, filtered by what they may see.
@@ -80,9 +108,19 @@ async function getTask(req, res) {
 async function createTask(req, res) {
   const { data, errors } = validateTask(req.body);
   if (hasErrors(errors)) throw httpError(400, 'Validation failed', errors);
-  await ensureContributor(data.assignedTo);
+  const assignee = await ensureContributor(data.assignedTo);
 
   const task = await Task.create({ ...data, createdBy: req.user._id, status: 'Assigned' });
+
+  const base = { actor: req.user._id, task: task._id };
+  await Promise.all([
+    recordAudit([
+      { ...base, action: 'task.created', details: { title: task.title, priority: task.priority, deadline: task.deadline } },
+      { ...base, action: 'task.assigned', details: { to: person(assignee) } },
+    ]),
+    notifyAssignee(task, assignee, req.user),
+  ]);
+
   res.status(201).json({ task: await task.populate(POPULATE) });
 }
 
@@ -95,17 +133,38 @@ async function updateTask(req, res) {
   if (task.status === 'Completed') {
     throw httpError(409, 'Completed tasks cannot be edited: their evidence has been approved');
   }
-  if (data.assignedTo) {
-    await ensureContributor(data.assignedTo);
+  let newAssignee = null;
+  if (data.assignedTo && data.assignedTo !== task.assignedTo.toString()) {
+    newAssignee = await ensureContributor(data.assignedTo);
     // The pending evidence belongs to the current assignee, so wait for its review.
-    const changing = data.assignedTo !== task.assignedTo.toString();
-    if (changing && (await Submission.exists({ task: task._id, status: 'Pending Review' }))) {
+    if (await Submission.exists({ task: task._id, status: 'Pending Review' })) {
       throw httpError(409, 'This task has evidence awaiting review. Reassign it after the review');
     }
+  } else if (data.assignedTo) {
+    await ensureContributor(data.assignedTo); // unchanged, but still must be valid
   }
+
+  const changes = describeChanges(task, data);
+  const previousAssignee = newAssignee && (await User.findById(task.assignedTo).select('name'));
 
   Object.assign(task, data);
   await task.save();
+
+  const base = { actor: req.user._id, task: task._id };
+  const entries = [];
+  if (Object.keys(changes).length > 0) entries.push({ ...base, action: 'task.updated', details: { changes } });
+  if (newAssignee) {
+    entries.push({
+      ...base,
+      action: 'task.assigned',
+      details: { from: previousAssignee ? person(previousAssignee) : null, to: person(newAssignee) },
+    });
+  }
+  await Promise.all([
+    entries.length > 0 && recordAudit(entries),
+    newAssignee && notifyAssignee(task, newAssignee, req.user),
+  ]);
+
   res.json({ task: await task.populate(POPULATE) });
 }
 
@@ -118,7 +177,11 @@ async function deleteTask(req, res) {
     submissions.map((s) => cloudinary.deleteFile(s.file.publicId, s.file.resourceType))
   );
   await Submission.deleteMany({ task: task._id });
+  // Notifications would point at a task that no longer exists. The audit
+  // trail is kept, with the title, so the deletion itself stays on record.
+  await Notification.deleteMany({ task: task._id });
   await task.deleteOne();
+  await recordAudit({ actor: req.user._id, action: 'task.deleted', task: task._id, details: { title: task.title } });
   res.status(204).end();
 }
 
@@ -137,6 +200,7 @@ async function updateMyTaskStatus(req, res) {
 
   task.status = 'In Progress';
   await task.save();
+  await recordAudit({ actor: req.user._id, action: 'task.started', task: task._id });
   res.json({ task: await task.populate(POPULATE) });
 }
 

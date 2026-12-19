@@ -24,3 +24,4 @@ Every submission and decision is kept, so the full history of a task stays visib
 - **Stage 3 (task management):** done. Admins create and assign tasks; contributors view and start them. See [TASKS.md](TASKS.md).
 - **Stage 4 (evidence submission):** done. Contributors submit images, PDFs (stored in Cloudinary) or links, with version history. See [EVIDENCE.md](EVIDENCE.md).
 - **Stage 5 (review and verification):** done. Reviewers approve evidence or reject it with a reason; approval completes the task. See [REVIEWS.md](REVIEWS.md).
+- **Stage 6 (activity):** done. Audit trail on every task, role dashboards counted from live records, and in-app notifications for assignments and review decisions. See [ACTIVITY.md](ACTIVITY.md).

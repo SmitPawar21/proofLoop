@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { getHomePath } from '../utils/auth';
+import NotificationBell from './NotificationBell';
 
 function Navbar() {
   const { user, logout } = useAuth();
@@ -35,6 +36,7 @@ function Navbar() {
                 Dashboard
               </Link>
             )}
+            <NotificationBell />
             <span className="text-slate-600">
               {user.name}{' '}
               <span className="rounded bg-slate-100 px-2 py-0.5 text-xs capitalize">{user.role}</span>

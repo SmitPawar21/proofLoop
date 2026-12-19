@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import DashboardStats from '../components/DashboardStats';
 import { OverdueBadge, PriorityBadge, StatusBadge } from '../components/TaskBadges';
 import TaskFilters from '../components/TaskFilters';
 import { useAuth } from '../context/AuthContext';
@@ -8,7 +9,8 @@ import { formatDate, isOverdue } from '../utils/tasks';
 
 // One page for every role. The server decides which tasks come back;
 // `mine` uses /api/tasks/my, and admins also get create, edit and delete.
-function TaskDashboardPage({ title, description, mine = false, statuses }) {
+// `showStats` adds the role's statistics row above the list.
+function TaskDashboardPage({ title, description, mine = false, statuses, showStats = false }) {
   const { user } = useAuth();
   const isAdmin = user.role === 'admin';
 
@@ -16,6 +18,7 @@ function TaskDashboardPage({ title, description, mine = false, statuses }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [statsKey, setStatsKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -45,6 +48,7 @@ function TaskDashboardPage({ title, description, mine = false, statuses }) {
     try {
       await deleteTask(task.id);
       setTasks((list) => list.filter((item) => item.id !== task.id));
+      setStatsKey((key) => key + 1);
     } catch (err) {
       setError(err.message);
     }
@@ -65,6 +69,8 @@ function TaskDashboardPage({ title, description, mine = false, statuses }) {
           </Link>
         )}
       </div>
+
+      {showStats && <DashboardStats refreshKey={statsKey} />}
 
       <TaskFilters filters={filters} onChange={setFilters} statuses={statuses} />
 

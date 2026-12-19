@@ -8,6 +8,7 @@ const {
   updateMyTaskStatus,
 } = require('../controllers/taskController');
 const { createSubmission, listSubmissions } = require('../controllers/submissionController');
+const { listTaskActivity } = require('../controllers/activityController');
 const { authenticate, authorize } = require('../middleware/auth');
 const { uploadEvidence } = require('../middleware/upload');
 
@@ -27,5 +28,8 @@ router.patch('/:id/status', authorize('contributor'), updateMyTaskStatus);
 // rejected without reading the file.
 router.get('/:id/submissions', listSubmissions);
 router.post('/:id/submissions', authorize('contributor'), uploadEvidence, createSubmission);
+
+// Audit trail. Read-only: nothing in the API edits or deletes audit records.
+router.get('/:id/activity', listTaskActivity);
 
 module.exports = router;
