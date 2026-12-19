@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 const Task = require('../models/Task');
+const Submission = require('../models/Submission');
+const cloudinary = require('../services/cloudinary');
 const User = require('../models/User');
 const httpError = require('../utils/httpError');
 const { validateTask, validateFilters, ASSIGNEE_ERROR } = require('../validators/taskValidators');
@@ -99,6 +101,13 @@ async function updateTask(req, res) {
 
 async function deleteTask(req, res) {
   const task = await findVisibleTask(req.params.id, req.user);
+
+  // Remove the task's submissions and, best effort, their files in Cloudinary.
+  const submissions = await Submission.find({ task: task._id, 'file.publicId': { $exists: true } });
+  await Promise.allSettled(
+    submissions.map((s) => cloudinary.deleteFile(s.file.publicId, s.file.resourceType))
+  );
+  await Submission.deleteMany({ task: task._id });
   await task.deleteOne();
   res.status(204).end();
 }
@@ -121,4 +130,13 @@ async function updateMyTaskStatus(req, res) {
   res.json({ task: await task.populate(POPULATE) });
 }
 
-module.exports = { listTasks, getTask, createTask, updateTask, deleteTask, updateMyTaskStatus };
+module.exports = {
+  listTasks,
+  getTask,
+  createTask,
+  updateTask,
+  deleteTask,
+  updateMyTaskStatus,
+  findVisibleTask,
+  POPULATE,
+};

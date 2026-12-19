@@ -41,12 +41,45 @@ async function request(path, { method = 'GET', body } = {}) {
   }
 
   const data = await res.json().catch(() => ({}));
+  return handleResponse(res.status, data, token);
+}
 
-  if (!res.ok) {
-    if (res.status === 401 && token) handleUnauthorized();
-    throw new ApiError(data.message || `Request failed with status ${res.status}`, res.status, data.errors);
-  }
-  return data;
+// Shared by fetch and XHR requests: returns the data or throws an ApiError.
+function handleResponse(status, data, token) {
+  if (status >= 200 && status < 300) return data;
+  if (status === 401 && token) handleUnauthorized();
+  throw new ApiError(data.message || `Request failed with status ${status}`, status, data.errors);
+}
+
+// fetch() can't report upload progress, so file uploads use XMLHttpRequest.
+// onProgress receives a percentage from 0 to 100.
+function upload(path, formData, onProgress) {
+  const token = tokenStorage.get();
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_URL}${path}`);
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      let data = {};
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        // non-JSON error page (e.g. from a proxy)
+      }
+      try {
+        resolve(handleResponse(xhr.status, data, token));
+      } catch (err) {
+        reject(err);
+      }
+    };
+    xhr.onerror = () => reject(new ApiError('Upload failed: could not reach the server. Check your connection and try again.', 0));
+    xhr.send(formData);
+  });
 }
 
 export const getHealth = () => request('/api/health');
@@ -69,6 +102,11 @@ export const updateTask = (id, changes) => request(`/api/tasks/${id}`, { method:
 export const startTask = (id) =>
   request(`/api/tasks/${id}/status`, { method: 'PATCH', body: { status: 'In Progress' } });
 export const deleteTask = (id) => request(`/api/tasks/${id}`, { method: 'DELETE' });
+
+export const getSubmissions = (taskId) => request(`/api/tasks/${taskId}/submissions`);
+export const getSubmission = (id) => request(`/api/submissions/${id}`);
+export const submitEvidence = (taskId, formData, onProgress) =>
+  upload(`/api/tasks/${taskId}/submissions`, formData, onProgress);
 
 export const getUsers = () => request('/api/users');
 export const updateUserRole = (id, role) =>

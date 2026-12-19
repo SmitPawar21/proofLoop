@@ -46,7 +46,7 @@ Assigned ──(contributor starts)──> In Progress ──(admin, for now)─
 ```
 
 - New tasks are always `Assigned`.
-- The assigned contributor can move their task from `Assigned` to `In Progress`, and only that. Starting a task twice returns **409**.
+- The assigned contributor can move their task from `Assigned` to `In Progress`, and only that. Starting a task twice returns **409**. Submitting evidence also moves an `Assigned` task to `In Progress` (see [EVIDENCE.md](EVIDENCE.md)).
 - Admins can set any status when editing.
 - When evidence review arrives, `Completed` will be set by a reviewer approving the evidence instead of by an admin.
 - A task is shown as **Overdue** when its deadline has passed and it isn't `Completed`. This is computed on display, not stored.
@@ -63,7 +63,7 @@ All endpoints need `Authorization: Bearer <token>`.
 | POST   | `/api/tasks`             | Admin       | 201     | Create. Body: `title`, `description`, `assignedTo`, `deadline`, `priority?` |
 | PATCH  | `/api/tasks/:id`         | Admin       | 200     | Update any subset of `title`, `description`, `assignedTo`, `priority`, `deadline`, `status` |
 | PATCH  | `/api/tasks/:id/status`  | Contributor | 200     | Body `{ "status": "In Progress" }` to start an assigned task |
-| DELETE | `/api/tasks/:id`         | Admin       | 204     | Delete |
+| DELETE | `/api/tasks/:id`         | Admin       | 204     | Delete, including its evidence submissions |
 
 - `search` matches the title or description, ignoring case. Regex characters are treated as plain text.
 - `status` and `priority` must be valid values or the request returns **400**.
@@ -73,6 +73,6 @@ All endpoints need `Authorization: Bearer <token>`.
 ## Limitations
 
 - There is no pagination. Lists return every matching task, which is fine at this scale.
-- Deleting a task is permanent; there is no archive or undo.
+- Deleting a task is permanent, including its evidence; there is no archive or undo.
 - Search uses a regular expression, not a text index, so it will slow down with many thousands of tasks.
 - What reviewers can see is a placeholder rule (`In Progress` or `Completed`). It will become "tasks with submitted evidence" once evidence submission exists.

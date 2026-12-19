@@ -38,7 +38,9 @@ export function mockApi(routes = {}) {
   };
   const fetchMock = vi.fn(async (url, options = {}) => {
     const route = routes[`${options.method || 'GET'} ${url}`];
-    const { status = 200, body = {} } = route || { status: 404, body: { message: 'Not mocked' } };
+    // Submission history defaults to empty for any task.
+    const fallback = (options.method || 'GET') === 'GET' && url.endsWith('/submissions') ? { body: { submissions: [] } } : undefined;
+    const { status = 200, body = {} } = route || fallback || { status: 404, body: { message: 'Not mocked' } };
     return { ok: status < 400, status, json: async () => body };
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -63,4 +65,69 @@ export function renderApp(route = '/') {
 export function requestBody(fetchMock, method, path) {
   const call = fetchMock.mock.calls.find(([url, options = {}]) => url === path && options.method === method);
   return call && JSON.parse(call[1].body);
+}
+
+// Replaces XMLHttpRequest (used for uploads). Each request records what was
+// sent and can report progress and respond. With `manual: true` the test
+// drives it; otherwise it reports 100% and responds straight away.
+// `response` is { status, body } or { networkError: true }.
+export function mockUpload(response = { status: 201, body: {} }, { manual = false } = {}) {
+  const requests = [];
+
+  class FakeXHR {
+    upload = {};
+    headers = {};
+
+    open(method, url) {
+      this.method = method;
+      this.url = url;
+    }
+
+    setRequestHeader(name, value) {
+      this.headers[name] = value;
+    }
+
+    send(formData) {
+      const xhr = this;
+      const req = {
+        url: this.url,
+        headers: this.headers,
+        formData,
+        progress(percent) {
+          xhr.upload.onprogress?.({ lengthComputable: true, loaded: percent, total: 100 });
+        },
+        respond() {
+          if (response.networkError) return xhr.onerror?.();
+          xhr.status = response.status;
+          xhr.responseText = JSON.stringify(response.body ?? {});
+          xhr.onload?.();
+        },
+      };
+      requests.push(req);
+      if (!manual) {
+        setTimeout(() => {
+          req.progress(100);
+          req.respond();
+        }, 0);
+      }
+    }
+  }
+
+  vi.stubGlobal('XMLHttpRequest', FakeXHR);
+  return requests;
+}
+
+export function makeSubmission(overrides = {}) {
+  return {
+    id: 's1',
+    task: 't1',
+    version: 1,
+    type: 'url',
+    url: 'https://example.com/demo',
+    description: '',
+    status: 'Pending',
+    submittedBy: { id: users.contributor.id, name: users.contributor.name, email: users.contributor.email },
+    createdAt: new Date().toISOString(),
+    ...overrides,
+  };
 }

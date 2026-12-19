@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import SubmissionHistory from '../components/SubmissionHistory';
 import { OverdueBadge, PriorityBadge, StatusBadge } from '../components/TaskBadges';
 import { useAuth } from '../context/AuthContext';
-import { deleteTask, getTask, startTask } from '../services/api';
+import { deleteTask, getSubmissions, getTask, startTask } from '../services/api';
 import { getHomePath } from '../utils/auth';
+import { getSubmitBlocker } from '../utils/submissions';
 import { formatDate, isOverdue } from '../utils/tasks';
 
 function Detail({ label, children }) {
@@ -23,12 +25,18 @@ function TaskDetailsPage() {
   const [task, setTask] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [submissions, setSubmissions] = useState(null);
+  const [submissionsError, setSubmissionsError] = useState('');
 
   useEffect(() => {
     getTask(id)
       .then((data) => setTask(data.task))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
+    // Loaded separately so a history error doesn't hide the task itself.
+    getSubmissions(id)
+      .then((data) => setSubmissions(data.submissions))
+      .catch((err) => setSubmissionsError(err.message));
   }, [id]);
 
   async function handleStart() {
@@ -68,7 +76,10 @@ function TaskDetailsPage() {
   }
 
   const isAdmin = user.role === 'admin';
-  const canStart = user.role === 'contributor' && task.status === 'Assigned';
+  const isAssignee = user.role === 'contributor' && task.assignedTo?.id === user.id;
+  const canStart = isAssignee && task.status === 'Assigned';
+  const submitBlocker = submissions && getSubmitBlocker(task, submissions);
+  const hasRejected = submissions?.[0]?.status === 'Rejected';
 
   return (
     <main className="mx-auto max-w-3xl p-6">
@@ -120,6 +131,26 @@ function TaskDetailsPage() {
           <Detail label="Last updated">{formatDate(task.updatedAt)}</Detail>
         </dl>
       </article>
+
+      <section className="mt-6 rounded-lg border border-slate-200 bg-white p-6" aria-labelledby="evidence-heading">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="evidence-heading" className="text-lg font-semibold text-slate-900">Evidence</h2>
+          {isAssignee && submissions && !submitBlocker && (
+            <Link to={`/tasks/${task.id}/submit`}
+              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+              {hasRejected ? 'Submit corrected version' : 'Submit evidence'}
+            </Link>
+          )}
+        </div>
+        {isAssignee && submitBlocker && <p className="mb-3 text-sm text-slate-600">{submitBlocker}</p>}
+        {submissionsError ? (
+          <p className="text-sm text-red-700">{submissionsError}</p>
+        ) : submissions ? (
+          <SubmissionHistory submissions={submissions} />
+        ) : (
+          <p className="text-sm text-slate-500">Loading evidence…</p>
+        )}
+      </section>
     </main>
   );
 }

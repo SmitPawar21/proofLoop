@@ -22,29 +22,30 @@ ProofLoop/
 │       ├── main.jsx          # React entry point (BrowserRouter)
 │       ├── App.jsx           # AuthProvider, navbar and route table
 │       ├── index.css         # Tailwind import
-│       ├── pages/            # Home, Login, Register, Users, task dashboard/form/details
-│       ├── components/       # Navbar, RouteGuards, FormField, AuthCard, TaskBadges, TaskFilters, HealthStatus
+│       ├── pages/            # Home, Login, Register, Users, task dashboard/form/details, evidence submit/details
+│       ├── components/       # Navbar, RouteGuards, FormField, AuthCard, TaskBadges, TaskFilters, SubmissionHistory, HealthStatus
 │       ├── context/          # AuthContext: current user, login/register/logout
-│       ├── services/         # api.js: fetch wrapper, token storage, API calls
-│       ├── utils/            # auth.js, tasks.js: form validation, formatting, role → dashboard path
+│       ├── services/         # api.js: fetch wrapper, XHR uploads with progress, token storage
+│       ├── utils/            # auth.js, tasks.js, submissions.js: validation, formatting, role → path
 │       └── test/             # Shared test helpers (fake API, render with router)
 ├── server/
 │   ├── src/
 │   │   ├── server.js         # Checks config, connects to MongoDB, starts listening
 │   │   ├── app.js            # Express app: middleware, routes, error handlers
 │   │   ├── config/           # env.js (environment variables), db.js (Mongoose)
-│   │   ├── models/           # Mongoose schemas (User, Task)
+│   │   ├── models/           # Mongoose schemas (User, Task, Submission)
 │   │   ├── routes/           # URL → controller mapping
 │   │   ├── controllers/      # Request handlers
-│   │   ├── middleware/       # authenticate/authorize, notFound + error handler
-│   │   ├── validators/       # Request body validation
+│   │   ├── middleware/       # authenticate/authorize, Multer upload, notFound + error handler
+│   │   ├── validators/       # Request body and file validation
+│   │   ├── services/         # cloudinary.js: the only code that talks to Cloudinary
 │   │   └── utils/            # httpError helper
 │   ├── scripts/              # make-admin CLI
 │   └── tests/                # Jest + Supertest (in-memory MongoDB)
 └── docs/
 ```
 
-Authentication is described in [AUTH.md](AUTH.md) and task management in [TASKS.md](TASKS.md).
+Authentication is described in [AUTH.md](AUTH.md), task management in [TASKS.md](TASKS.md) and evidence submission in [EVIDENCE.md](EVIDENCE.md).
 
 ## Key decisions
 

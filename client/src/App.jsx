@@ -5,6 +5,8 @@ import { AuthProvider } from './context/AuthContext';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import SubmissionDetailsPage from './pages/SubmissionDetailsPage';
+import SubmitEvidencePage from './pages/SubmitEvidencePage';
 import TaskDashboardPage from './pages/TaskDashboardPage';
 import TaskDetailsPage from './pages/TaskDetailsPage';
 import TaskFormPage from './pages/TaskFormPage';
@@ -50,6 +52,8 @@ function App() {
 
           {/* Any signed-in role; the API decides whether this user may see the task. */}
           <Route path="/tasks/:id" element={<ProtectedRoute><TaskDetailsPage /></ProtectedRoute>} />
+          <Route path="/tasks/:id/submit" element={<ProtectedRoute roles={['contributor']}><SubmitEvidencePage /></ProtectedRoute>} />
+          <Route path="/submissions/:id" element={<ProtectedRoute><SubmissionDetailsPage /></ProtectedRoute>} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
