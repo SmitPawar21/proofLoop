@@ -1,6 +1,6 @@
 # Task management
 
-Admins create tasks and assign them to contributors. Contributors see and start their own tasks. Reviewers see tasks where work has started. Evidence and reviews come in later stages.
+Admins create tasks and assign them to contributors. Contributors see and start their own tasks. Reviewers see tasks where work has started. Evidence is described in [EVIDENCE.md](EVIDENCE.md) and reviews in [REVIEWS.md](REVIEWS.md).
 
 ## Data model
 
@@ -32,23 +32,24 @@ Responses include `assignedTo` and `createdBy` as small objects (`id`, `name`, `
 | ------------------------------ | :---: | :--------------------: | :----------------------------: |
 | Create, edit, assign, delete   | ✓     | –                      | –                              |
 | List and view tasks            | All   | Only tasks assigned to them | Tasks `In Progress` or `Completed` |
-| Start a task (Assigned → In Progress) | via edit | Own tasks only  | –                              |
+| Start a task (Assigned → In Progress) | –  | Own tasks only         | –                              |
+| Complete a task               | –     | –                      | By approving its evidence      |
 
 - Every read goes through one function (`visibleTo` in [taskController.js](../server/src/controllers/taskController.js)), so search and filters can never widen what a role sees.
 - Asking for a task you aren't allowed to see returns **404 Task not found**, the same as a task that doesn't exist. That way task IDs can't be probed.
-- Fields the client sends but shouldn't control (`createdBy`, and `status` on create) are ignored.
+- `createdBy` is ignored if the client sends it. `status` is refused (**400**) on update and ignored on create: task status only changes through the transitions below.
 - The frontend hides buttons by role, but every rule above is enforced by the API.
 
 ## Status lifecycle
 
 ```
-Assigned ──(contributor starts)──> In Progress ──(admin, for now)──> Completed
+Assigned ──(contributor starts or submits evidence)──> In Progress ──(reviewer approves evidence)──> Completed
 ```
 
 - New tasks are always `Assigned`.
 - The assigned contributor can move their task from `Assigned` to `In Progress`, and only that. Starting a task twice returns **409**. Submitting evidence also moves an `Assigned` task to `In Progress` (see [EVIDENCE.md](EVIDENCE.md)).
-- Admins can set any status when editing.
-- When evidence review arrives, `Completed` will be set by a reviewer approving the evidence instead of by an admin.
+- Nobody sets status by hand. A rejected submission leaves the task `In Progress`; an approved one sets it to `Completed`. See [REVIEWS.md](REVIEWS.md).
+- Completed tasks can't be edited (**409**), and a task with evidence awaiting review can't be reassigned (**409**).
 - A task is shown as **Overdue** when its deadline has passed and it isn't `Completed`. This is computed on display, not stored.
 
 ## API
@@ -61,7 +62,7 @@ All endpoints need `Authorization: Bearer <token>`.
 | GET    | `/api/tasks/my`          | Contributor | 200     | Tasks assigned to the current contributor. Same filters |
 | GET    | `/api/tasks/:id`         | Any role    | 200     | One task, if the user may see it; otherwise 404 |
 | POST   | `/api/tasks`             | Admin       | 201     | Create. Body: `title`, `description`, `assignedTo`, `deadline`, `priority?` |
-| PATCH  | `/api/tasks/:id`         | Admin       | 200     | Update any subset of `title`, `description`, `assignedTo`, `priority`, `deadline`, `status` |
+| PATCH  | `/api/tasks/:id`         | Admin       | 200     | Update any subset of `title`, `description`, `assignedTo`, `priority`, `deadline`. Not allowed once Completed |
 | PATCH  | `/api/tasks/:id/status`  | Contributor | 200     | Body `{ "status": "In Progress" }` to start an assigned task |
 | DELETE | `/api/tasks/:id`         | Admin       | 204     | Delete, including its evidence submissions |
 
@@ -75,4 +76,4 @@ All endpoints need `Authorization: Bearer <token>`.
 - There is no pagination. Lists return every matching task, which is fine at this scale.
 - Deleting a task is permanent, including its evidence; there is no archive or undo.
 - Search uses a regular expression, not a text index, so it will slow down with many thousands of tasks.
-- What reviewers can see is a placeholder rule (`In Progress` or `Completed`). It will become "tasks with submitted evidence" once evidence submission exists.
+- Reviewers see `In Progress` and `Completed` tasks. Every task with evidence is in one of those states, because submitting moves a task to `In Progress`.

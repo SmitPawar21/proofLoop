@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import ReviewDecision from '../components/ReviewDecision';
 import SubmissionHistory from '../components/SubmissionHistory';
 import { OverdueBadge, PriorityBadge, StatusBadge } from '../components/TaskBadges';
 import { useAuth } from '../context/AuthContext';
@@ -105,9 +106,11 @@ function TaskDetailsPage() {
             )}
             {isAdmin && (
               <>
+                {task.status !== 'Completed' && (
                 <Link to={`/admin/tasks/${task.id}/edit`} className="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100">
                   Edit
                 </Link>
+                )}
                 <button type="button" onClick={handleDelete}
                   className="rounded-md border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50">
                   Delete
@@ -143,6 +146,11 @@ function TaskDetailsPage() {
           )}
         </div>
         {isAssignee && submitBlocker && <p className="mb-3 text-sm text-slate-600">{submitBlocker}</p>}
+        {hasRejected && (
+          <div className="mb-4">
+            <ReviewDecision review={submissions[0].review} />
+          </div>
+        )}
         {submissionsError ? (
           <p className="text-sm text-red-700">{submissionsError}</p>
         ) : submissions ? (

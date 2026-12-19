@@ -50,10 +50,10 @@ function validateTask(body = {}, { partial = false } = {}) {
     else errors.priority = `Priority must be one of: ${PRIORITIES.join(', ')}`;
   }
 
-  // New tasks always start as Assigned, so status can only be set on update.
+  // Status is never set from a request body. It changes only through the
+  // explicit transitions: start task, submit evidence, review decision.
   if (partial && sent('status')) {
-    if (STATUSES.includes(body.status)) data.status = body.status;
-    else errors.status = `Status must be one of: ${STATUSES.join(', ')}`;
+    errors.status = 'Task status changes automatically with evidence and reviews';
   }
 
   return { data, errors };

@@ -90,6 +90,7 @@ function SubmitEvidencePage() {
           {latest?.status === 'Rejected' && (
             <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
               Version {latest.version} was rejected. Submit a corrected version below; the earlier one stays in the history.
+              {latest.review?.reason && <span className="mt-1 block">Reason: {latest.review.reason}</span>}
             </p>
           )}
 

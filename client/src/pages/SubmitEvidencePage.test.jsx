@@ -201,7 +201,7 @@ describe('When submitting is allowed', () => {
   });
 
   it.each([
-    ['Pending', 'Your latest submission is awaiting review.'],
+    ['Pending Review', 'Your latest submission is awaiting review.'],
     ['Approved', 'Your evidence has been approved. It can no longer be changed.'],
   ])('hides the form when the latest submission is %s', async (status, message) => {
     mockUpload();
@@ -222,6 +222,6 @@ describe('When submitting is allowed', () => {
     signInAs(users[role]);
     renderApp('/tasks/t1/submit');
 
-    expect(await screen.findByRole('heading', { name: role === 'admin' ? 'Tasks' : 'Tasks for review' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: role === 'admin' ? 'Tasks' : 'Reviews' })).toBeInTheDocument();
   });
 });

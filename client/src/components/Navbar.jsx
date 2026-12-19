@@ -25,6 +25,11 @@ function Navbar() {
                 <Link to="/admin" className="text-slate-700 hover:text-slate-900">Tasks</Link>
                 <Link to="/admin/users" className="text-slate-700 hover:text-slate-900">Users</Link>
               </>
+            ) : user.role === 'reviewer' ? (
+              <>
+                <Link to="/reviewer" className="text-slate-700 hover:text-slate-900">Reviews</Link>
+                <Link to="/reviewer/tasks" className="text-slate-700 hover:text-slate-900">Tasks</Link>
+              </>
             ) : (
               <Link to={getHomePath(user.role)} className="text-slate-700 hover:text-slate-900">
                 Dashboard

@@ -241,11 +241,10 @@ describe('PATCH /api/tasks/:id', () => {
   const update = (body, token = admin.token, id = task.id) =>
     request(app).patch(`/api/tasks/${id}`).set(auth(token)).send(body);
 
-  it('lets an admin edit fields, reassign and change status', async () => {
+  it('lets an admin edit fields and reassign', async () => {
     const res = await update({
       title: 'Revised title',
       priority: 'Low',
-      status: 'In Progress',
       assignedTo: otherContributor.id,
     });
 
@@ -254,7 +253,7 @@ describe('PATCH /api/tasks/:id', () => {
       title: 'Revised title',
       description: task.description,
       priority: 'Low',
-      status: 'In Progress',
+      status: 'Assigned',
       assignedTo: { id: otherContributor.id },
     });
     expect(new Date(res.body.task.updatedAt).getTime()).toBeGreaterThan(new Date(task.updatedAt).getTime() - 1);
@@ -266,9 +265,16 @@ describe('PATCH /api/tasks/:id', () => {
     expect(res.status).toBe(400);
     expect(res.body.errors).toEqual({
       title: 'Title is required',
-      status: 'Status must be one of: Assigned, In Progress, Completed',
+      status: 'Task status changes automatically with evidence and reviews',
       deadline: 'Deadline must be in the future',
     });
+  });
+
+  it.each(['In Progress', 'Completed'])('never accepts a status from the body (%s)', async (status) => {
+    const res = await update({ status });
+
+    expect(res.status).toBe(400);
+    expect((await Task.findById(task.id)).status).toBe('Assigned');
   });
 
   it('rejects an empty update', async () => {

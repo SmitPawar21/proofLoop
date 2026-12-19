@@ -22,8 +22,8 @@ ProofLoop/
 │       ├── main.jsx          # React entry point (BrowserRouter)
 │       ├── App.jsx           # AuthProvider, navbar and route table
 │       ├── index.css         # Tailwind import
-│       ├── pages/            # Home, Login, Register, Users, task dashboard/form/details, evidence submit/details
-│       ├── components/       # Navbar, RouteGuards, FormField, AuthCard, TaskBadges, TaskFilters, SubmissionHistory, HealthStatus
+│       ├── pages/            # Home, Login, Register, Users, task dashboard/form/details, evidence submit, review dashboard/details
+│       ├── components/       # Navbar, RouteGuards, FormField, AuthCard, TaskBadges, TaskFilters, SubmissionHistory, EvidencePreview, ReviewDecision, Dialog, HealthStatus
 │       ├── context/          # AuthContext: current user, login/register/logout
 │       ├── services/         # api.js: fetch wrapper, XHR uploads with progress, token storage
 │       ├── utils/            # auth.js, tasks.js, submissions.js: validation, formatting, role → path
@@ -40,12 +40,12 @@ ProofLoop/
 │   │   ├── validators/       # Request body and file validation
 │   │   ├── services/         # cloudinary.js: the only code that talks to Cloudinary
 │   │   └── utils/            # httpError helper
-│   ├── scripts/              # make-admin CLI
+│   ├── scripts/              # make-admin CLI, Stage 5 status migration
 │   └── tests/                # Jest + Supertest (in-memory MongoDB)
 └── docs/
 ```
 
-Authentication is described in [AUTH.md](AUTH.md), task management in [TASKS.md](TASKS.md) and evidence submission in [EVIDENCE.md](EVIDENCE.md).
+Authentication is described in [AUTH.md](AUTH.md), task management in [TASKS.md](TASKS.md), evidence submission in [EVIDENCE.md](EVIDENCE.md) and reviews in [REVIEWS.md](REVIEWS.md).
 
 ## Key decisions
 

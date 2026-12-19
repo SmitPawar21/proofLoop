@@ -92,7 +92,17 @@ async function updateTask(req, res) {
   if (Object.keys(data).length === 0) throw httpError(400, 'Provide at least one field to update');
 
   const task = await findVisibleTask(req.params.id, req.user);
-  if (data.assignedTo) await ensureContributor(data.assignedTo);
+  if (task.status === 'Completed') {
+    throw httpError(409, 'Completed tasks cannot be edited: their evidence has been approved');
+  }
+  if (data.assignedTo) {
+    await ensureContributor(data.assignedTo);
+    // The pending evidence belongs to the current assignee, so wait for its review.
+    const changing = data.assignedTo !== task.assignedTo.toString();
+    if (changing && (await Submission.exists({ task: task._id, status: 'Pending Review' }))) {
+      throw httpError(409, 'This task has evidence awaiting review. Reassign it after the review');
+    }
+  }
 
   Object.assign(task, data);
   await task.save();

@@ -1,6 +1,6 @@
 # Evidence submission
 
-The contributor assigned to a task submits evidence that the work is done. Each submission is kept as a numbered version. Reviewing evidence (approve or reject) comes in the next stage.
+The contributor assigned to a task submits evidence that the work is done. Each submission is kept as a numbered version. Reviewers then approve or reject each version; see [REVIEWS.md](REVIEWS.md).
 
 ## Evidence types
 
@@ -40,7 +40,7 @@ The API responses never include the Cloudinary `public_id` or any credentials. C
 
 - Only the contributor the task is assigned to can submit. Other contributors get **404**, the same as a task that doesn't exist. Admins and reviewers get **403**. If an admin reassigns a task, the new assignee can submit and the old one can't.
 - A submission needs either a valid file of the chosen type or a valid URL, never both.
-- At most one submission can be awaiting review. While the latest version is `Pending`, a new one is refused (**409**).
+- At most one submission can be awaiting review. While the latest version is `Pending Review`, a new one is refused (**409**).
 - Nothing can be submitted for a `Completed` task.
 - Anyone who can see the task can read its submissions: the assignee, admins, and reviewers (who see tasks that are `In Progress` or `Completed`).
 

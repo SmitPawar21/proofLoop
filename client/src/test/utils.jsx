@@ -34,6 +34,8 @@ export function mockApi(routes = {}) {
   routes = {
     'GET /api/tasks': { body: { tasks: [] } },
     'GET /api/tasks/my': { body: { tasks: [] } },
+    'GET /api/reviews/queue': { body: { submissions: [] } },
+    'GET /api/reviews/history': { body: { submissions: [] } },
     ...routes,
   };
   const fetchMock = vi.fn(async (url, options = {}) => {
@@ -125,7 +127,7 @@ export function makeSubmission(overrides = {}) {
     type: 'url',
     url: 'https://example.com/demo',
     description: '',
-    status: 'Pending',
+    status: 'Pending Review',
     submittedBy: { id: users.contributor.id, name: users.contributor.name, email: users.contributor.email },
     createdAt: new Date().toISOString(),
     ...overrides,

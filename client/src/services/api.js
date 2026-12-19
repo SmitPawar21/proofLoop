@@ -108,6 +108,13 @@ export const getSubmission = (id) => request(`/api/submissions/${id}`);
 export const submitEvidence = (taskId, formData, onProgress) =>
   upload(`/api/tasks/${taskId}/submissions`, formData, onProgress);
 
+export const getReviewQueue = () => request('/api/reviews/queue');
+export const getReviewHistory = (decision) => request(`/api/reviews/history${toQuery({ decision })}`);
+export const approveSubmission = (id, reason) =>
+  request(`/api/submissions/${id}/approve`, { method: 'POST', body: { reason } });
+export const rejectSubmission = (id, reason) =>
+  request(`/api/submissions/${id}/reject`, { method: 'POST', body: { reason } });
+
 export const getUsers = () => request('/api/users');
 export const updateUserRole = (id, role) =>
   request(`/api/users/${id}/role`, { method: 'PATCH', body: { role } });

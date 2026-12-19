@@ -81,7 +81,7 @@ describe('File uploads', () => {
     expect(res.body.submission).toMatchObject({
       type: 'image',
       version: 1,
-      status: 'Pending',
+      status: 'Pending Review',
       description: 'Deployed page',
       url: expect.stringContaining('res.cloudinary.com'),
       file: { originalName: filename, mimeType: `image/${kind}`, size: files[kind].length },
@@ -323,12 +323,12 @@ describe('Resubmission and history', () => {
     const res = await submitFile('pdf', files.pdf, 'fixed.pdf', { description: 'fixed' });
     expect(res.status).toBe(201);
     expect(res.body.submission.version).toBe(2);
-    expect(res.body.submission.status).toBe('Pending');
+    expect(res.body.submission.status).toBe('Pending Review');
 
     const history = await request(app).get(`/api/tasks/${task.id}/submissions`).set(auth(contributor.token));
     expect(history.status).toBe(200);
     expect(history.body.submissions.map((s) => [s.version, s.type, s.status])).toEqual([
-      [2, 'pdf', 'Pending'],
+      [2, 'pdf', 'Pending Review'],
       [1, 'url', 'Rejected'],
     ]);
     expect(history.body.submissions[1].description).toBe('first try');

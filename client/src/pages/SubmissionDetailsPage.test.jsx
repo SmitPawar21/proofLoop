@@ -21,7 +21,7 @@ describe('Submission details page', () => {
 
     expect(screen.getByRole('img', { name: 'Evidence version 1' })).toHaveAttribute('src', 'https://res.cloudinary.com/demo/image/upload/v1/a.png');
     expect(screen.getByText('Homepage screenshot')).toBeInTheDocument();
-    expect(screen.getByText('Pending')).toBeInTheDocument();
+    expect(screen.getByText('Pending Review')).toBeInTheDocument();
     expect(screen.getByText(/Image by Cam Contributor/)).toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe('Evidence on the task page', () => {
   });
 
   it('explains why the assignee cannot submit while a version is pending', async () => {
-    await openTask(users.contributor, [makeSubmission({ status: 'Pending' })]);
+    await openTask(users.contributor, [makeSubmission({ status: 'Pending Review' })]);
 
     expect(await screen.findByText('Your latest submission is awaiting review.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Submit/ })).not.toBeInTheDocument();

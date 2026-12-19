@@ -28,7 +28,7 @@
 | Role        | How you get it                     | Can access                                 |
 | ----------- | ---------------------------------- | ------------------------------------------ |
 | contributor | Default for every new account      | `/api/auth/me`, contributor dashboard      |
-| reviewer    | Set by an admin                    | `/api/auth/me`, reviewer dashboard         |
+| reviewer    | Set by an admin                    | `/api/auth/me`, review queue; approve or reject evidence |
 | admin       | Set by an admin or `make-admin`    | Everything above, plus `/api/users`        |
 
 What each role can do with tasks is described in [TASKS.md](TASKS.md).

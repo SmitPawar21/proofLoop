@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { formatDate } from '../utils/tasks';
 import { EVIDENCE_TYPES } from '../utils/submissions';
+import ReviewDecision from './ReviewDecision';
 import { SubmissionStatusBadge } from './TaskBadges';
 
 // Every version submitted for a task, newest first.
@@ -20,6 +21,7 @@ function SubmissionHistory({ submissions }) {
             <span className="ml-2 text-slate-500">
               {EVIDENCE_TYPES[submission.type]?.label} · {formatDate(submission.createdAt)}
             </span>
+            <ReviewDecision review={submission.review} compact />
           </div>
           <SubmissionStatusBadge status={submission.status} />
         </li>

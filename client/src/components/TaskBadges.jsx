@@ -21,13 +21,13 @@ export function PriorityBadge({ priority }) {
 }
 
 const SUBMISSION_STYLES = {
-  Pending: 'bg-amber-100 text-amber-800',
+  'Pending Review': 'bg-amber-100 text-amber-800',
   Approved: 'bg-green-100 text-green-800',
   Rejected: 'bg-red-100 text-red-800',
 };
 
 export function SubmissionStatusBadge({ status }) {
-  return <span className={`${base} ${SUBMISSION_STYLES[status] || SUBMISSION_STYLES.Pending}`}>{status}</span>;
+  return <span className={`${base} ${SUBMISSION_STYLES[status] || SUBMISSION_STYLES['Pending Review']}`}>{status}</span>;
 }
 
 export function OverdueBadge() {

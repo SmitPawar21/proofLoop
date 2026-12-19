@@ -47,6 +47,6 @@ export function getSubmitBlocker(task, submissions) {
   const latest = submissions[0];
   if (task.status === 'Completed') return 'This task is already completed.';
   if (latest?.status === 'Approved') return 'Your evidence has been approved. It can no longer be changed.';
-  if (latest?.status === 'Pending') return 'Your latest submission is awaiting review.';
+  if (latest?.status === 'Pending Review') return 'Your latest submission is awaiting review.';
   return null;
 }

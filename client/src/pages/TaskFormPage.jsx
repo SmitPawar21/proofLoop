@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import FormField from '../components/FormField';
 import { createTask, getTask, getUsers, updateTask } from '../services/api';
-import { TASK_PRIORITIES, TASK_STATUSES, toDateTimeLocal, validateTaskForm } from '../utils/tasks';
+import { TASK_PRIORITIES, toDateTimeLocal, validateTaskForm } from '../utils/tasks';
 
-const EMPTY_FORM = { title: '', description: '', assignedTo: '', priority: 'Medium', deadline: '', status: 'Assigned' };
+const EMPTY_FORM = { title: '', description: '', assignedTo: '', priority: 'Medium', deadline: '' };
 
 function toForm(task) {
   return {
@@ -13,7 +13,6 @@ function toForm(task) {
     assignedTo: task.assignedTo?.id || '',
     priority: task.priority,
     deadline: toDateTimeLocal(task.deadline),
-    status: task.status,
   };
 }
 
@@ -62,7 +61,6 @@ function TaskFormPage() {
       priority: form.priority,
       deadline: new Date(form.deadline).toISOString(),
     };
-    if (isEdit) payload.status = form.status;
 
     // When editing, send only changed fields: an unchanged past deadline
     // would otherwise fail the "must be in the future" check.
@@ -128,10 +126,9 @@ function TaskFormPage() {
         </div>
 
         {isEdit && (
-          <FormField label="Status" name="status" as="select"
-            value={form.status} onChange={handleChange} error={errors.status}>
-            {TASK_STATUSES.map((status) => <option key={status}>{status}</option>)}
-          </FormField>
+          <p className="text-xs text-slate-500">
+            Status isn't edited here: it follows the contributor's evidence and the review decision.
+          </p>
         )}
 
         <div className="flex items-center gap-3 pt-2">

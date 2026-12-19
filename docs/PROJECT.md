@@ -23,4 +23,4 @@ Every submission and decision is kept, so the full history of a task stays visib
 - **Stage 2 (authentication):** done. Registration, login, JWT, admin/contributor/reviewer roles. See [AUTH.md](AUTH.md).
 - **Stage 3 (task management):** done. Admins create and assign tasks; contributors view and start them. See [TASKS.md](TASKS.md).
 - **Stage 4 (evidence submission):** done. Contributors submit images, PDFs (stored in Cloudinary) or links, with version history. See [EVIDENCE.md](EVIDENCE.md).
-- Reviewing evidence comes in the next stage.
+- **Stage 5 (review and verification):** done. Reviewers approve evidence or reject it with a reason; approval completes the task. See [REVIEWS.md](REVIEWS.md).

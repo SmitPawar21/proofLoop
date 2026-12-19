@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import ReviewDashboardPage from './pages/ReviewDashboardPage';
 import SubmissionDetailsPage from './pages/SubmissionDetailsPage';
 import SubmitEvidencePage from './pages/SubmitEvidencePage';
 import TaskDashboardPage from './pages/TaskDashboardPage';
@@ -37,13 +38,14 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/reviewer" element={<ProtectedRoute roles={['reviewer']}><ReviewDashboardPage /></ProtectedRoute>} />
           <Route
-            path="/reviewer"
+            path="/reviewer/tasks"
             element={
               <ProtectedRoute roles={['reviewer']}>
                 <TaskDashboardPage
-                  title="Tasks for review"
-                  description="Tasks where work has started. Evidence review arrives in a later stage."
+                  title="Tasks in review"
+                  description="Tasks where work has started, with their evidence."
                   statuses={['In Progress', 'Completed']}
                 />
               </ProtectedRoute>
@@ -51,6 +53,7 @@ function App() {
           />
 
           {/* Any signed-in role; the API decides whether this user may see the task. */}
+          {/* /submissions/:id is also the review page: reviewers approve or reject there. */}
           <Route path="/tasks/:id" element={<ProtectedRoute><TaskDetailsPage /></ProtectedRoute>} />
           <Route path="/tasks/:id/submit" element={<ProtectedRoute roles={['contributor']}><SubmitEvidencePage /></ProtectedRoute>} />
           <Route path="/submissions/:id" element={<ProtectedRoute><SubmissionDetailsPage /></ProtectedRoute>} />

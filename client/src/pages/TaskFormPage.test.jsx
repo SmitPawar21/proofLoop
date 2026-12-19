@@ -114,7 +114,7 @@ describe('Edit task form', () => {
     const fetchMock = signInAs(users.admin, {
       ...allUsers,
       'GET /api/tasks/t1': { body: { task } },
-      'PATCH /api/tasks/t1': { body: { task: { ...task, title: 'Renamed', status: 'Completed' } } },
+      'PATCH /api/tasks/t1': { body: { task: { ...task, title: 'Renamed' } } },
     });
     const user = userEvent.setup();
     renderApp('/admin/tasks/t1/edit');
@@ -125,11 +125,12 @@ describe('Edit task form', () => {
 
     await user.clear(title);
     await user.type(title, 'Renamed');
-    await user.selectOptions(screen.getByLabelText('Status'), 'Completed');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     // Saving opens the details page.
     expect(await screen.findByRole('link', { name: '← Back to tasks' })).toBeInTheDocument();
-    expect(requestBody(fetchMock, 'PATCH', '/api/tasks/t1')).toEqual({ title: 'Renamed', status: 'Completed' });
+    expect(requestBody(fetchMock, 'PATCH', '/api/tasks/t1')).toEqual({ title: 'Renamed' });
+    // Status is not editable: it follows evidence and reviews.
+    expect(screen.queryByLabelText('Status')).not.toBeInTheDocument();
   });
 });

@@ -47,7 +47,7 @@ describe('Login page', () => {
   it.each([
     ['admin', 'Tasks'],
     ['contributor', 'My tasks'],
-    ['reviewer', 'Tasks for review'],
+    ['reviewer', 'Reviews'],
   ])('sends a %s to their dashboard after login', async (role, heading) => {
     const fetchMock = mockApi({
       'POST /api/auth/login': { body: { token: 'jwt-123', user: users[role] } },

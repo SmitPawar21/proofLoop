@@ -109,9 +109,11 @@ function TaskDashboardPage({ title, description, mine = false, statuses }) {
                   <td className="px-3 py-2"><StatusBadge status={task.status} /></td>
                   {isAdmin && (
                     <td className="px-3 py-2 whitespace-nowrap text-right">
-                      <Link to={`/admin/tasks/${task.id}/edit`} aria-label={`Edit ${task.title}`} className="mr-3 text-slate-700 hover:underline">
-                        Edit
-                      </Link>
+                      {task.status !== 'Completed' && (
+                        <Link to={`/admin/tasks/${task.id}/edit`} aria-label={`Edit ${task.title}`} className="mr-3 text-slate-700 hover:underline">
+                          Edit
+                        </Link>
+                      )}
                       <button type="button" onClick={() => handleDelete(task)} aria-label={`Delete ${task.title}`} className="text-red-600 hover:underline">
                         Delete
                       </button>

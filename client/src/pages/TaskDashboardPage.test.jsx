@@ -108,7 +108,7 @@ describe('Contributor task dashboard', () => {
 describe('Reviewer task dashboard', () => {
   it('only offers statuses reviewers can see', async () => {
     signInAs(users.reviewer);
-    renderApp('/reviewer');
+    renderApp('/reviewer/tasks');
     await screen.findByText('No tasks yet.');
 
     const options = within(screen.getByLabelText('Filter by status')).getAllByRole('option');

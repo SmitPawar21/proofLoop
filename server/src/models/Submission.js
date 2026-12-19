@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const TYPES = ['image', 'pdf', 'url'];
-const STATUSES = ['Pending', 'Approved', 'Rejected'];
+const STATUSES = ['Pending Review', 'Approved', 'Rejected'];
 
 // One row per submission. A correction after rejection is a new row with the
 // next version number, so earlier versions stay as history.
@@ -22,7 +22,14 @@ const submissionSchema = new mongoose.Schema(
       size: Number,
     },
     description: { type: String, trim: true, maxlength: 1000, default: '' },
-    status: { type: String, enum: STATUSES, default: 'Pending' },
+    status: { type: String, enum: STATUSES, default: 'Pending Review' },
+    // Set once, together with status, when a reviewer decides. Never changed after.
+    review: {
+      reviewer: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      decision: { type: String, enum: ['Approved', 'Rejected'] },
+      reason: { type: String, trim: true, maxlength: 1000 },
+      reviewedAt: Date,
+    },
   },
   {
     timestamps: true, // createdAt is the submission time
@@ -45,6 +52,9 @@ const submissionSchema = new mongoose.Schema(
 // Version numbers are unique per task; this also stops two simultaneous
 // submissions from getting the same number.
 submissionSchema.index({ task: 1, version: 1 }, { unique: true });
+// Review queue (oldest pending first) and review history (latest decisions first).
+submissionSchema.index({ status: 1, createdAt: 1 });
+submissionSchema.index({ 'review.reviewedAt': -1 });
 
 const Submission = mongoose.model('Submission', submissionSchema);
 

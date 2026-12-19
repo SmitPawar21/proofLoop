@@ -5,7 +5,10 @@ const httpError = require('../utils/httpError');
 const { findVisibleTask } = require('./taskController');
 const { validateSubmission } = require('../validators/submissionValidators');
 
-const POPULATE = { path: 'submittedBy', select: 'name email' };
+const POPULATE = [
+  { path: 'submittedBy', select: 'name email' },
+  { path: 'review.reviewer', select: 'name email' },
+];
 
 const hasErrors = (errors) => Object.keys(errors).length > 0;
 
@@ -13,7 +16,7 @@ const hasErrors = (errors) => Object.keys(errors).length > 0;
 function submissionBlocker(task, latest) {
   if (task.status === 'Completed') return 'This task is already completed';
   if (latest?.status === 'Approved') return 'Your evidence has been approved. It can no longer be changed';
-  if (latest?.status === 'Pending') return 'Your previous submission is still awaiting review';
+  if (latest?.status === 'Pending Review') return 'Your previous submission is still awaiting review';
   return null;
 }
 
@@ -98,7 +101,7 @@ async function getSubmission(req, res) {
     throw httpError(404, 'Submission not found');
   }
 
-  await submission.populate([POPULATE, { path: 'task', select: 'title status assignedTo' }]);
+  await submission.populate([...POPULATE, { path: 'task', select: 'title status assignedTo' }]);
   res.json({ submission });
 }
 
