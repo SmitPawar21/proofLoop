@@ -4,7 +4,7 @@ import { getUsers, updateUserRole } from '../services/api';
 
 const ROLES = ['admin', 'contributor', 'reviewer'];
 
-function AdminPage() {
+function UsersPage() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -29,7 +29,7 @@ function AdminPage() {
 
   return (
     <main className="mx-auto max-w-3xl p-6">
-      <h1 className="text-2xl font-semibold text-slate-900">Admin</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">Users</h1>
       <p className="mt-1 mb-4 text-slate-600">Manage user roles.</p>
 
       {error && (
@@ -78,4 +78,4 @@ function AdminPage() {
   );
 }
 
-export default AdminPage;
+export default UsersPage;

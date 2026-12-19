@@ -55,6 +55,21 @@ export const register = (details) => request('/api/auth/register', { method: 'PO
 export const login = (credentials) => request('/api/auth/login', { method: 'POST', body: credentials });
 export const getMe = () => request('/api/auth/me');
 
+// Builds "?a=1&b=2" from an object, skipping empty values.
+function toQuery(params = {}) {
+  const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value)).toString();
+  return query ? `?${query}` : '';
+}
+
+export const getTasks = (filters) => request(`/api/tasks${toQuery(filters)}`);
+export const getMyTasks = (filters) => request(`/api/tasks/my${toQuery(filters)}`);
+export const getTask = (id) => request(`/api/tasks/${id}`);
+export const createTask = (task) => request('/api/tasks', { method: 'POST', body: task });
+export const updateTask = (id, changes) => request(`/api/tasks/${id}`, { method: 'PATCH', body: changes });
+export const startTask = (id) =>
+  request(`/api/tasks/${id}/status`, { method: 'PATCH', body: { status: 'In Progress' } });
+export const deleteTask = (id) => request(`/api/tasks/${id}`, { method: 'DELETE' });
+
 export const getUsers = () => request('/api/users');
 export const updateUserRole = (id, role) =>
   request(`/api/users/${id}/role`, { method: 'PATCH', body: { role } });

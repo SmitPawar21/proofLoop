@@ -5,17 +5,7 @@ const User = require('../src/models/User');
 const { authenticate, authorize } = require('../src/middleware/auth');
 const { errorHandler } = require('../src/middleware/errorHandler');
 const db = require('./helpers/db');
-
-// Registers a user, sets their role directly in the database, and returns a token.
-async function createUser(role, email = `${role}@example.com`) {
-  const res = await request(app)
-    .post('/api/auth/register')
-    .send({ name: `${role} user`, email, password: 'secret123' });
-  await User.updateOne({ email }, { role });
-  return { token: res.body.token, id: res.body.user.id };
-}
-
-const auth = (token) => ({ Authorization: `Bearer ${token}` });
+const { createUser, auth } = require('./helpers/users');
 
 beforeAll(db.connect);
 afterEach(db.clear);

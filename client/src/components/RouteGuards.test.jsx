@@ -16,23 +16,22 @@ describe('Protected routes', () => {
     signInAs(users.reviewer);
     renderApp('/reviewer');
 
-    expect(await screen.findByRole('heading', { name: 'Reviewer dashboard' })).toBeInTheDocument();
-    expect(screen.getByText('Welcome, Rui Reviewer.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Tasks for review' })).toBeInTheDocument();
   });
 
   it('redirects a user with the wrong role to their own dashboard', async () => {
     signInAs(users.contributor);
     renderApp('/admin');
 
-    expect(await screen.findByRole('heading', { name: 'Contributor dashboard' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Admin' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My tasks' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New task' })).not.toBeInTheDocument();
   });
 
-  it('lets an admin open the admin page', async () => {
+  it('lets an admin open the users page', async () => {
     signInAs(users.admin, { 'GET /api/users': { body: { users: [users.admin, users.contributor] } } });
-    renderApp('/admin');
+    renderApp('/admin/users');
 
-    expect(await screen.findByRole('heading', { name: 'Admin' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Users' })).toBeInTheDocument();
     expect(await screen.findByText('cam@example.com')).toBeInTheDocument();
     // An admin cannot change their own role from the UI.
     expect(screen.getByLabelText('Role for ada@example.com')).toBeDisabled();
@@ -56,13 +55,13 @@ describe('Protected routes', () => {
     await user.type(screen.getByLabelText('Password'), 'secret123');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByRole('heading', { name: 'Reviewer dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Tasks for review' })).toBeInTheDocument();
   });
 
   it('sends a signed-in user away from the login page', async () => {
-    signInAs(users.admin, { 'GET /api/users': { body: { users: [] } } });
+    signInAs(users.admin);
     renderApp('/login');
 
-    expect(await screen.findByRole('heading', { name: 'Admin' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Tasks' })).toBeInTheDocument();
   });
 });

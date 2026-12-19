@@ -20,9 +20,16 @@ function Navbar() {
 
         {user ? (
           <div className="flex items-center gap-4">
-            <Link to={getHomePath(user.role)} className="text-slate-700 hover:text-slate-900">
-              Dashboard
-            </Link>
+            {user.role === 'admin' ? (
+              <>
+                <Link to="/admin" className="text-slate-700 hover:text-slate-900">Tasks</Link>
+                <Link to="/admin/users" className="text-slate-700 hover:text-slate-900">Users</Link>
+              </>
+            ) : (
+              <Link to={getHomePath(user.role)} className="text-slate-700 hover:text-slate-900">
+                Dashboard
+              </Link>
+            )}
             <span className="text-slate-600">
               {user.name}{' '}
               <span className="rounded bg-slate-100 px-2 py-0.5 text-xs capitalize">{user.role}</span>

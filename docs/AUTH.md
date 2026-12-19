@@ -31,10 +31,12 @@
 | reviewer    | Set by an admin                    | `/api/auth/me`, reviewer dashboard         |
 | admin       | Set by an admin or `make-admin`    | Everything above, plus `/api/users`        |
 
-Admin-only endpoints:
+What each role can do with tasks is described in [TASKS.md](TASKS.md).
+
+Admin-only user endpoints:
 
 - `GET /api/users`: list all users.
-- `PATCH /api/users/:id/role` with `{ role }`: change a user's role. Admins can't change their own role, so they can't lock themselves out by accident.
+- `PATCH /api/users/:id/role` with `{ role }`: change a user's role. Admins can't change their own role, so they can't lock themselves out by accident. A contributor with open tasks can't be moved to another role until those tasks are reassigned.
 
 The first admin is created from the command line after that person registers normally:
 

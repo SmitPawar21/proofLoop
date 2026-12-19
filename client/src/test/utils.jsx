@@ -9,9 +9,33 @@ export const users = {
   reviewer: { id: 'r1', name: 'Rui Reviewer', email: 'rui@example.com', role: 'reviewer' },
 };
 
+const DAY = 24 * 60 * 60 * 1000;
+
+export function makeTask(overrides = {}) {
+  return {
+    id: 't1',
+    title: 'Write onboarding guide',
+    description: 'Cover setup and tooling.',
+    assignedTo: { id: users.contributor.id, name: users.contributor.name, email: users.contributor.email, role: 'contributor' },
+    createdBy: { id: users.admin.id, name: users.admin.name, email: users.admin.email },
+    priority: 'High',
+    status: 'Assigned',
+    deadline: new Date(Date.now() + 7 * DAY).toISOString(),
+    createdAt: new Date(Date.now() - DAY).toISOString(),
+    updatedAt: new Date(Date.now() - DAY).toISOString(),
+    ...overrides,
+  };
+}
+
 // Replaces fetch with fake API responses keyed by "METHOD /path".
-// Unlisted requests get a 404, so a test only describes what it cares about.
+// Task lists default to empty. Other unlisted requests get a 404,
+// so a test only describes what it cares about.
 export function mockApi(routes = {}) {
+  routes = {
+    'GET /api/tasks': { body: { tasks: [] } },
+    'GET /api/tasks/my': { body: { tasks: [] } },
+    ...routes,
+  };
   const fetchMock = vi.fn(async (url, options = {}) => {
     const route = routes[`${options.method || 'GET'} ${url}`];
     const { status = 200, body = {} } = route || { status: 404, body: { message: 'Not mocked' } };

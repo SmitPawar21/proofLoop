@@ -66,7 +66,7 @@ describe('Register page', () => {
 
     await fillForm(user, valid);
 
-    expect(await screen.findByRole('heading', { name: 'Contributor dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My tasks' })).toBeInTheDocument();
     expect(localStorage.getItem('proofloop_token')).toBe('jwt-new');
     expect(requestBody(fetchMock, 'POST', '/api/auth/register')).toEqual({
       name: 'Cam Contributor',

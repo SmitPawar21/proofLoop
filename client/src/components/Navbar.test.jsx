@@ -9,7 +9,7 @@ describe('Logout', () => {
     const user = userEvent.setup();
     renderApp('/contributor');
 
-    await screen.findByRole('heading', { name: 'Contributor dashboard' });
+    await screen.findByRole('heading', { name: 'My tasks' });
     expect(screen.getByText('Cam Contributor')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Log out' }));

@@ -22,18 +22,18 @@ ProofLoop/
 │       ├── main.jsx          # React entry point (BrowserRouter)
 │       ├── App.jsx           # AuthProvider, navbar and route table
 │       ├── index.css         # Tailwind import
-│       ├── pages/            # Home, Login, Register, Admin, Dashboard
-│       ├── components/       # Navbar, RouteGuards, FormField, AuthCard, HealthStatus
+│       ├── pages/            # Home, Login, Register, Users, task dashboard/form/details
+│       ├── components/       # Navbar, RouteGuards, FormField, AuthCard, TaskBadges, TaskFilters, HealthStatus
 │       ├── context/          # AuthContext: current user, login/register/logout
 │       ├── services/         # api.js: fetch wrapper, token storage, API calls
-│       ├── utils/            # auth.js: form validation, role → dashboard path
+│       ├── utils/            # auth.js, tasks.js: form validation, formatting, role → dashboard path
 │       └── test/             # Shared test helpers (fake API, render with router)
 ├── server/
 │   ├── src/
 │   │   ├── server.js         # Checks config, connects to MongoDB, starts listening
 │   │   ├── app.js            # Express app: middleware, routes, error handlers
 │   │   ├── config/           # env.js (environment variables), db.js (Mongoose)
-│   │   ├── models/           # Mongoose schemas (User)
+│   │   ├── models/           # Mongoose schemas (User, Task)
 │   │   ├── routes/           # URL → controller mapping
 │   │   ├── controllers/      # Request handlers
 │   │   ├── middleware/       # authenticate/authorize, notFound + error handler
@@ -44,7 +44,7 @@ ProofLoop/
 └── docs/
 ```
 
-Authentication is described in [AUTH.md](AUTH.md).
+Authentication is described in [AUTH.md](AUTH.md) and task management in [TASKS.md](TASKS.md).
 
 ## Key decisions
 
