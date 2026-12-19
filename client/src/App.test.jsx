@@ -1,42 +1,29 @@
-import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import App from './App';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { mockApi, renderApp } from './test/utils';
 
-function mockFetch(response) {
-  vi.stubGlobal('fetch', vi.fn(() => response));
-}
-
-describe('App', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
+describe('Home page', () => {
   it('renders the heading and a loading state', () => {
-    mockFetch(new Promise(() => {}));
-    render(<App />);
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    renderApp('/');
 
     expect(screen.getByRole('heading', { name: 'ProofLoop' })).toBeInTheDocument();
     expect(screen.getByText('Checking API status…')).toBeInTheDocument();
   });
 
   it('shows API and database status from /api/health', async () => {
-    mockFetch(
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve({ status: 'ok', database: 'connected' }),
-      })
-    );
-    render(<App />);
+    const fetchMock = mockApi({ 'GET /api/health': { body: { status: 'ok', database: 'connected' } } });
+    renderApp('/');
 
     expect(await screen.findByText('connected')).toBeInTheDocument();
     expect(screen.getByText('ok')).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith('/api/health');
+    expect(fetchMock).toHaveBeenCalledWith('/api/health', expect.objectContaining({ method: 'GET' }));
   });
 
   it('shows an error when the API is unreachable', async () => {
-    mockFetch(Promise.reject(new Error('Failed to fetch')));
-    render(<App />);
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    renderApp('/');
 
-    expect(await screen.findByText(/API unreachable: Failed to fetch/)).toBeInTheDocument();
+    expect(await screen.findByText(/API unreachable: Cannot reach the server/)).toBeInTheDocument();
   });
 });

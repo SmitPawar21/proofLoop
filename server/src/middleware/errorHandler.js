@@ -19,6 +19,7 @@ function errorHandler(err, req, res, next) {
 
   res.status(statusCode).json({
     message: isServerError && env.nodeEnv === 'production' ? 'Internal server error' : err.message,
+    ...(err.details && { errors: err.details }),
     ...(env.nodeEnv === 'development' && isServerError && { stack: err.stack }),
   });
 }

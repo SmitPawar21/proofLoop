@@ -19,25 +19,32 @@ ProofLoop/
 │   ├── index.html
 │   ├── vite.config.js        # Vite, Tailwind plugin, /api proxy, Vitest config
 │   └── src/
-│       ├── main.jsx          # React entry point
-│       ├── App.jsx
+│       ├── main.jsx          # React entry point (BrowserRouter)
+│       ├── App.jsx           # AuthProvider, navbar and route table
 │       ├── index.css         # Tailwind import
-│       ├── pages/            # Route-level screens (HomePage)
-│       ├── components/       # Reusable UI (HealthStatus)
-│       └── services/         # API calls (api.js)
+│       ├── pages/            # Home, Login, Register, Admin, Dashboard
+│       ├── components/       # Navbar, RouteGuards, FormField, AuthCard, HealthStatus
+│       ├── context/          # AuthContext: current user, login/register/logout
+│       ├── services/         # api.js: fetch wrapper, token storage, API calls
+│       ├── utils/            # auth.js: form validation, role → dashboard path
+│       └── test/             # Shared test helpers (fake API, render with router)
 ├── server/
 │   ├── src/
-│   │   ├── server.js         # Connects to MongoDB, then starts listening
+│   │   ├── server.js         # Checks config, connects to MongoDB, starts listening
 │   │   ├── app.js            # Express app: middleware, routes, error handlers
 │   │   ├── config/           # env.js (environment variables), db.js (Mongoose)
+│   │   ├── models/           # Mongoose schemas (User)
 │   │   ├── routes/           # URL → controller mapping
 │   │   ├── controllers/      # Request handlers
-│   │   └── middleware/       # notFound + central error handler
-│   └── tests/                # Jest + Supertest
+│   │   ├── middleware/       # authenticate/authorize, notFound + error handler
+│   │   ├── validators/       # Request body validation
+│   │   └── utils/            # httpError helper
+│   ├── scripts/              # make-admin CLI
+│   └── tests/                # Jest + Supertest (in-memory MongoDB)
 └── docs/
 ```
 
-A `models/` folder will be added when the first Mongoose schema is written. Empty folders aren't created ahead of time.
+Authentication is described in [AUTH.md](AUTH.md).
 
 ## Key decisions
 

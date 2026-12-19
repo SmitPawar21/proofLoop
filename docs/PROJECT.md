@@ -19,4 +19,6 @@ Every submission and decision is kept, so the full history of a task stays visib
 
 ## Status
 
-Stage 1 (project foundation) is done: client and server setup, MongoDB connection, health check, error handling and tests. Authentication and the workflow above come in later stages.
+- **Stage 1 (foundation):** done. Client and server setup, MongoDB connection, health check, error handling and tests.
+- **Stage 2 (authentication):** done. Registration, login, JWT, admin/contributor/reviewer roles. See [AUTH.md](AUTH.md).
+- The task workflow above comes in later stages.
