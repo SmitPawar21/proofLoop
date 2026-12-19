@@ -13,6 +13,22 @@ async function listTaskActivity(req, res) {
   res.json({ activity });
 }
 
+const RECENT_DEFAULT = 20;
+const RECENT_MAX = 50;
+
+// GET /api/activity?limit=20: the latest audit records across all tasks (admins only).
+// The task title comes from the task, or from the record itself once the task is deleted.
+async function listRecentActivity(req, res) {
+  const requested = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isNaN(requested) ? RECENT_DEFAULT : Math.min(Math.max(requested, 1), RECENT_MAX);
+  const activity = await AuditLog.find()
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(limit)
+    .populate('actor', 'name role')
+    .populate('task', 'title status');
+  res.json({ activity });
+}
+
 const GROUP_BY_STATUS = { $group: { _id: '$status', count: { $sum: 1 } } };
 const countBy = (rows) => Object.fromEntries(rows.map((row) => [row._id, row.count]));
 const sum = (counts) => Object.values(counts).reduce((total, n) => total + n, 0);
@@ -85,4 +101,4 @@ async function getStats(req, res) {
   res.json({ role: req.user.role, stats });
 }
 
-module.exports = { listTaskActivity, getStats };
+module.exports = { listTaskActivity, listRecentActivity, getStats };

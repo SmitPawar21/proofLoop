@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import AuthCard from '../components/AuthCard';
-import FormField from '../components/FormField';
+import FormField, { focusFirstError } from '../components/FormField';
+import { Button } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { getHomePath, validateRegister } from '../utils/auth';
+
+const FIELDS = ['name', 'email', 'password', 'confirmPassword'];
 
 function RegisterPage() {
   const { register } = useAuth();
@@ -22,7 +25,7 @@ function RegisterPage() {
 
     const validationErrors = validateRegister(form);
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    if (Object.keys(validationErrors).length > 0) return focusFirstError(validationErrors, FIELDS);
 
     setSubmitting(true);
     try {
@@ -32,7 +35,7 @@ function RegisterPage() {
         email: form.email.trim(),
         password: form.password,
       });
-      navigate(getHomePath(user.role), { replace: true });
+      navigate(getHomePath(user.role), { replace: true, state: { flash: `Welcome to ProofLoop, ${user.name}.` } });
     } catch (err) {
       setErrors(err.errors || {});
       setServerError(err.message);
@@ -43,11 +46,12 @@ function RegisterPage() {
   return (
     <AuthCard
       title="Create an account"
+      subtitle="New accounts start as contributors. An admin can change your role."
       error={serverError}
       footer={
         <>
           Already registered?{' '}
-          <Link to="/login" className="font-medium text-slate-900 underline">
+          <Link to="/login" className="font-medium text-brand-700 hover:underline">
             Log in
           </Link>
         </>
@@ -59,17 +63,13 @@ function RegisterPage() {
         <FormField label="Email" name="email" type="email" autoComplete="email"
           value={form.email} onChange={handleChange} error={errors.email} />
         <FormField label="Password" name="password" type="password" autoComplete="new-password"
+          hint="At least 8 characters, with a letter and a number."
           value={form.password} onChange={handleChange} error={errors.password} />
         <FormField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password"
           value={form.confirmPassword} onChange={handleChange} error={errors.confirmPassword} />
-        <p className="text-xs text-slate-500">
-          At least 8 characters with a letter and a number. New accounts start as contributors; an
-          admin can change your role.
-        </p>
-        <button type="submit" disabled={submitting}
-          className="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60">
+        <Button type="submit" disabled={submitting} busy={submitting} className="w-full">
           {submitting ? 'Creating account…' : 'Register'}
-        </button>
+        </Button>
       </form>
     </AuthCard>
   );

@@ -22,7 +22,9 @@ describe('Submission details page', () => {
     expect(screen.getByRole('img', { name: 'Evidence version 1' })).toHaveAttribute('src', 'https://res.cloudinary.com/demo/image/upload/v1/a.png');
     expect(screen.getByText('Homepage screenshot')).toBeInTheDocument();
     expect(screen.getByText('Pending Review')).toBeInTheDocument();
-    expect(screen.getByText(/Image by Cam Contributor/)).toBeInTheDocument();
+    expect(screen.getByText('Submitted by').nextElementSibling).toHaveTextContent('Cam Contributor');
+    expect(screen.getByText('Type').nextElementSibling).toHaveTextContent('Image');
+    expect(screen.getByText(/a\.png · 2 KB/)).toBeInTheDocument();
   });
 
   it('links to a PDF with its name and size', async () => {
@@ -32,7 +34,9 @@ describe('Submission details page', () => {
       file: { originalName: 'report.pdf', mimeType: 'application/pdf', size: 3 * 1024 * 1024 },
     }));
 
-    const link = screen.getByRole('link', { name: 'Open PDF: report.pdf (3.0 MB)' });
+    expect(screen.getByText('report.pdf')).toBeInTheDocument();
+    expect(screen.getByText('3.0 MB')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Open PDF (opens in a new tab)' });
     expect(link).toHaveAttribute('href', 'https://res.cloudinary.com/demo/raw/upload/v1/r.pdf');
     expect(link).toHaveAttribute('target', '_blank');
   });
@@ -40,7 +44,11 @@ describe('Submission details page', () => {
   it('opens external links safely', async () => {
     await openSubmission(users.admin, makeSubmission({ url: 'https://github.com/acme/site/pull/42' }));
 
-    const link = screen.getByRole('link', { name: 'https://github.com/acme/site/pull/42' });
+    expect(screen.getByText('github.com')).toBeInTheDocument();
+    expect(screen.getByText('https://github.com/acme/site/pull/42')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Open link (opens in a new tab)' });
+    expect(link).toHaveAttribute('href', 'https://github.com/acme/site/pull/42');
+    expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.getByText('No description.')).toBeInTheDocument();
   });

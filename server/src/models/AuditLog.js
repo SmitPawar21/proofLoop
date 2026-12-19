@@ -39,6 +39,8 @@ const auditLogSchema = new mongoose.Schema(
 );
 
 auditLogSchema.index({ task: 1, createdAt: -1 });
+// The admin overview's "recent activity" feed reads newest first across all tasks.
+auditLogSchema.index({ createdAt: -1 });
 
 // Guard against accidental changes from application code. (There are also no
 // API endpoints that edit or delete audit records.)

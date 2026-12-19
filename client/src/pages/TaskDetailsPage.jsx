@@ -1,14 +1,20 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import ActivityLog from '../components/ActivityLog';
+import DeleteTaskDialog from '../components/DeleteTaskDialog';
 import ReviewDecision from '../components/ReviewDecision';
 import SubmissionHistory from '../components/SubmissionHistory';
 import { OverdueBadge, PriorityBadge, StatusBadge } from '../components/TaskBadges';
+import {
+  Alert, BackLink, Button, ButtonLink, Card, ErrorState, LoadingState, PageContainer, PageHeader, Section,
+} from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { deleteTask, getSubmissions, getTask, startTask } from '../services/api';
-import { getHomePath } from '../utils/auth';
+import { getSubmissions, getTask, startTask } from '../services/api';
 import { getSubmitBlocker } from '../utils/submissions';
 import { formatDate, isOverdue } from '../utils/tasks';
+
+// Where "Back to tasks" goes for each role.
+const TASK_LIST = { admin: '/admin/tasks', contributor: '/contributor', reviewer: '/reviewer/tasks' };
 
 function Detail({ label, children }) {
   return (
@@ -25,107 +31,111 @@ function TaskDetailsPage() {
   const navigate = useNavigate();
 
   const [task, setTask] = useState(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [submissions, setSubmissions] = useState(null);
   const [submissionsError, setSubmissionsError] = useState('');
 
-  useEffect(() => {
+  const loadTask = useCallback(() => {
+    setLoadError('');
+    setTask(null);
     getTask(id)
       .then((data) => setTask(data.task))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-    // Loaded separately so a history error doesn't hide the task itself.
+      .catch((err) => setLoadError(err.message));
+  }, [id]);
+
+  // Loaded separately so a history error doesn't hide the task itself.
+  const loadSubmissions = useCallback(() => {
+    setSubmissionsError('');
+    setSubmissions(null);
     getSubmissions(id)
       .then((data) => setSubmissions(data.submissions))
       .catch((err) => setSubmissionsError(err.message));
   }, [id]);
 
+  useEffect(() => {
+    loadTask();
+    loadSubmissions();
+  }, [loadTask, loadSubmissions]);
+
   async function handleStart() {
-    setError('');
+    if (starting) return;
+    setActionError('');
+    setStarting(true);
     try {
       setTask((await startTask(id)).task);
+      setNotice("Work started. Submit evidence when you're done.");
     } catch (err) {
-      setError(err.message);
+      setActionError(err.message);
+    } finally {
+      setStarting(false);
     }
   }
 
-  async function handleDelete() {
-    if (!window.confirm(`Delete "${task.title}"? This cannot be undone.`)) return;
-    try {
-      await deleteTask(id);
-      navigate('/admin', { replace: true });
-    } catch (err) {
-      setError(err.message);
-    }
-  }
+  const backLink = <BackLink to={TASK_LIST[user.role] || '/'}>Back to tasks</BackLink>;
 
-  const backLink = (
-    <Link to={getHomePath(user.role)} className="text-sm text-slate-600 hover:underline">
-      ← Back to tasks
-    </Link>
-  );
-
-  if (loading) return <p className="p-6 text-center text-slate-500">Loading…</p>;
-
-  if (!task) {
+  if (loadError) {
+    const notFound = /not found/i.test(loadError);
     return (
-      <main className="mx-auto max-w-3xl p-6">
+      <PageContainer size="md">
         {backLink}
-        <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      </main>
+        <div className="mt-4">
+          {notFound ? (
+            <Alert title={loadError}>It may have been deleted, or it isn&apos;t assigned to you.</Alert>
+          ) : (
+            <ErrorState message={loadError} onRetry={loadTask} />
+          )}
+        </div>
+      </PageContainer>
     );
   }
+  if (!task) return <LoadingState className="py-24" label="Loading task…" />;
 
   const isAdmin = user.role === 'admin';
   const isAssignee = user.role === 'contributor' && task.assignedTo?.id === user.id;
   const canStart = isAssignee && task.status === 'Assigned';
   const submitBlocker = submissions && getSubmitBlocker(task, submissions);
-  const hasRejected = submissions?.[0]?.status === 'Rejected';
+  const latest = submissions?.[0];
+  const hasRejected = latest?.status === 'Rejected';
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      {backLink}
+    <PageContainer size="md">
+      <PageHeader
+        back={backLink}
+        title={task.title}
+        actions={
+          (canStart || isAdmin) && (
+            <>
+              {canStart && (
+                <Button onClick={handleStart} disabled={starting} busy={starting}>
+                  Start task
+                </Button>
+              )}
+              {isAdmin && task.status !== 'Completed' && (
+                <ButtonLink to={`/admin/tasks/${task.id}/edit`} variant="secondary">Edit</ButtonLink>
+              )}
+              {isAdmin && (
+                <Button variant="danger-outline" onClick={() => setConfirmDelete(true)}>Delete</Button>
+              )}
+            </>
+          )
+        }
+      />
 
-      <article className="mt-4 rounded-lg border border-slate-200 bg-white p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">{task.title}</h1>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <StatusBadge status={task.status} />
-              <PriorityBadge priority={task.priority} />
-              {isOverdue(task) && <OverdueBadge />}
-            </div>
-          </div>
+      {notice && <Alert tone="success" className="mb-4" onDismiss={() => setNotice('')}>{notice}</Alert>}
+      {actionError && <Alert className="mb-4">{actionError}</Alert>}
 
-          <div className="flex gap-2">
-            {canStart && (
-              <button type="button" onClick={handleStart}
-                className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
-                Start task
-              </button>
-            )}
-            {isAdmin && (
-              <>
-                {task.status !== 'Completed' && (
-                <Link to={`/admin/tasks/${task.id}/edit`} className="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100">
-                  Edit
-                </Link>
-                )}
-                <button type="button" onClick={handleDelete}
-                  className="rounded-md border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50">
-                  Delete
-                </button>
-              </>
-            )}
-          </div>
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={task.status} />
+          <PriorityBadge priority={task.priority} />
+          {isOverdue(task) && <OverdueBadge />}
         </div>
 
-        {error && (
-          <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-        )}
-
-        <p className="mt-6 text-sm whitespace-pre-wrap text-slate-700">{task.description}</p>
+        <p className="mt-4 text-sm leading-6 whitespace-pre-wrap text-slate-700">{task.description}</p>
 
         <dl className="mt-6 grid gap-4 border-t border-slate-200 pt-6 sm:grid-cols-2">
           <Detail label="Assigned to">{task.assignedTo ? `${task.assignedTo.name} (${task.assignedTo.email})` : '—'}</Detail>
@@ -134,36 +144,43 @@ function TaskDetailsPage() {
           <Detail label="Created">{formatDate(task.createdAt)}</Detail>
           <Detail label="Last updated">{formatDate(task.updatedAt)}</Detail>
         </dl>
-      </article>
+      </Card>
 
-      <section className="mt-6 rounded-lg border border-slate-200 bg-white p-6" aria-labelledby="evidence-heading">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="evidence-heading" className="text-lg font-semibold text-slate-900">Evidence</h2>
-          {isAssignee && submissions && !submitBlocker && (
-            <Link to={`/tasks/${task.id}/submit`}
-              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+      <Section id="evidence-heading" title="Evidence" className="mt-6"
+        actions={
+          isAssignee && submissions && !submitBlocker && (
+            <ButtonLink to={`/tasks/${task.id}/submit`} size="sm">
               {hasRejected ? 'Submit corrected version' : 'Submit evidence'}
-            </Link>
-          )}
-        </div>
-        {isAssignee && submitBlocker && <p className="mb-3 text-sm text-slate-600">{submitBlocker}</p>}
+            </ButtonLink>
+          )
+        }>
+        {isAssignee && submitBlocker && <p className="mb-4 text-sm text-slate-600">{submitBlocker}</p>}
+        {/* The latest feedback, so a contributor sees what to fix without opening the version. */}
         {hasRejected && (
           <div className="mb-4">
-            <ReviewDecision review={submissions[0].review} />
+            <ReviewDecision review={latest.review} />
           </div>
         )}
         {submissionsError ? (
-          <p className="text-sm text-red-700">{submissionsError}</p>
+          <ErrorState message={submissionsError} onRetry={loadSubmissions} />
         ) : submissions ? (
-          <SubmissionHistory submissions={submissions} />
+          <SubmissionHistory submissions={submissions} omitReasonFor={hasRejected ? latest.id : undefined} />
         ) : (
-          <p className="text-sm text-slate-500">Loading evidence…</p>
+          <LoadingState className="py-6" label="Loading evidence…" />
         )}
-      </section>
+      </Section>
 
       {/* Re-fetched when the status changes, e.g. after "Start task". */}
       <ActivityLog taskId={task.id} refreshKey={task.status} />
-    </main>
+
+      {confirmDelete && (
+        <DeleteTaskDialog
+          task={task}
+          onCancel={() => setConfirmDelete(false)}
+          onDeleted={() => navigate('/admin/tasks', { replace: true, state: { flash: `Deleted "${task.title}".` } })}
+        />
+      )}
+    </PageContainer>
   );
 }
 

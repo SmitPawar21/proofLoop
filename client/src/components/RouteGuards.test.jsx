@@ -16,7 +16,7 @@ describe('Protected routes', () => {
     signInAs(users.reviewer);
     renderApp('/reviewer');
 
-    expect(await screen.findByRole('heading', { name: 'Reviews' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Review queue' })).toBeInTheDocument();
   });
 
   it('redirects a user with the wrong role to their own dashboard', async () => {
@@ -55,13 +55,13 @@ describe('Protected routes', () => {
     await user.type(screen.getByLabelText('Password'), 'secret123');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByRole('heading', { name: 'Reviews' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Review queue' })).toBeInTheDocument();
   });
 
   it('sends a signed-in user away from the login page', async () => {
     signInAs(users.admin);
     renderApp('/login');
 
-    expect(await screen.findByRole('heading', { name: 'Tasks' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
   });
 });

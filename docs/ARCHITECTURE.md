@@ -21,9 +21,9 @@ ProofLoop/
 │   └── src/
 │       ├── main.jsx          # React entry point (BrowserRouter)
 │       ├── App.jsx           # AuthProvider, navbar and route table
-│       ├── index.css         # Tailwind import
-│       ├── pages/            # Home, Login, Register, Users, task dashboard/form/details, evidence submit, review dashboard/details
-│       ├── components/       # Navbar, RouteGuards, FormField, AuthCard, TaskBadges, TaskFilters, SubmissionHistory, EvidencePreview, ReviewDecision, Dialog, HealthStatus, DashboardStats, ActivityLog, NotificationBell
+│       ├── index.css         # Tailwind import, brand colour tokens, focus ring
+│       ├── pages/            # Home, Login, Register, admin Overview, Users, task list/form/details, evidence submit, review queue/details
+│       ├── components/       # ui.jsx (buttons, alerts, loading/empty/error states, page layout), Dialog + ConfirmDialog, Navbar, FlashMessage, FormField, badges, and feature components
 │       ├── context/          # AuthContext: current user, login/register/logout
 │       ├── services/         # api.js: fetch wrapper, XHR uploads with progress, token storage
 │       ├── utils/            # auth.js, tasks.js, submissions.js: validation, formatting, role → path
@@ -42,10 +42,11 @@ ProofLoop/
 │   │   └── utils/            # httpError helper
 │   ├── scripts/              # make-admin CLI, Stage 5 status migration
 │   └── tests/                # Jest + Supertest (in-memory MongoDB)
+├── screenshots/              # Desktop and mobile captures of each main screen
 └── docs/
 ```
 
-Authentication is described in [AUTH.md](AUTH.md), task management in [TASKS.md](TASKS.md), evidence submission in [EVIDENCE.md](EVIDENCE.md) reviews in [REVIEWS.md](REVIEWS.md), and the audit trail, dashboard statistics and notifications in [ACTIVITY.md](ACTIVITY.md).
+Authentication is described in [AUTH.md](AUTH.md), task management in [TASKS.md](TASKS.md), evidence submission in [EVIDENCE.md](EVIDENCE.md), reviews in [REVIEWS.md](REVIEWS.md), the audit trail, dashboard statistics and notifications in [ACTIVITY.md](ACTIVITY.md), and testing in [TESTING.md](TESTING.md).
 
 ## Key decisions
 
@@ -55,3 +56,12 @@ Authentication is described in [AUTH.md](AUTH.md), task management in [TASKS.md]
 - **The server fails fast.** If MongoDB can't be reached within 5 seconds at startup, the process exits with a clear message instead of running without a database.
 - **The health check reports the database state.** `GET /api/health` returns the API status plus the Mongoose connection state, so you can tell an API outage apart from a database outage.
 - **CommonJS on the server, ES modules on the client.** Jest works with CommonJS without extra setup. Vite expects ES modules.
+
+## Frontend conventions
+
+- **Shared UI in `components/ui.jsx`.** Pages use `Button`/`ButtonLink`, `Alert`, `LoadingState`, `EmptyState`, `ErrorState` (with "Try again"), `PageHeader` (which also sets the tab title) and `Section`, so every screen looks and behaves the same.
+- **One accent colour.** `brand-*` colours are defined once in `index.css` (currently Tailwind's indigo). Status colours (green, amber, red, blue) are only used for statuses, and every badge also shows its status in words.
+- **Success messages travel with the redirect.** `navigate(path, { state: { flash: '…' } })` shows a dismissible message on the next page (`FlashMessage` in `App.jsx`). Actions that stay on the same page show their own message.
+- **Destructive actions use `ConfirmDialog`,** not `window.confirm`. Dialogs take focus, keep Tab inside, close on Escape or a click outside, and return focus to the button that opened them.
+- **Responsive tables:** on small screens each table row is displayed as a card using responsive classes on the same markup, so there is only one copy in the page.
+- **Admin routes:** `/admin` is the overview, `/admin/tasks` the task list, `/admin/users` the users page.

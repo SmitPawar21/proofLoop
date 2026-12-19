@@ -1,10 +1,9 @@
 import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { getHomePath } from '../utils/auth';
+import { LoadingState } from './ui';
 
-function Loading() {
-  return <p className="p-6 text-center text-slate-500">Loading…</p>;
-}
+const Loading = () => <LoadingState className="py-24" />;
 
 // Only for signed-in users, optionally limited to some roles.
 // This only controls what the UI shows; the API enforces access on its own.

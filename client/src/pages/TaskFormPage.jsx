@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import FormField from '../components/FormField';
-import { createTask, getTask, getUsers, updateTask } from '../services/api';
+import { useNavigate, useParams } from 'react-router';
+import FormField, { focusFirstError } from '../components/FormField';
+import { Alert, BackLink, Button, ButtonLink, Card, ErrorState, LoadingState, PageContainer, PageHeader } from '../components/ui';
+import { createTask, getTask, getTasks, getUsers, updateTask } from '../services/api';
 import { TASK_PRIORITIES, toDateTimeLocal, validateTaskForm } from '../utils/tasks';
 
 const EMPTY_FORM = { title: '', description: '', assignedTo: '', priority: 'Medium', deadline: '' };
+const FIELDS = ['title', 'description', 'assignedTo', 'priority', 'deadline'];
 
 function toForm(task) {
   return {
@@ -16,6 +18,15 @@ function toForm(task) {
   };
 }
 
+// Open (not completed) tasks per contributor id, to help the admin choose who to assign.
+function countOpenTasks(tasks) {
+  const counts = {};
+  for (const task of tasks) {
+    if (task.assignedTo && task.status !== 'Completed') counts[task.assignedTo.id] = (counts[task.assignedTo.id] || 0) + 1;
+  }
+  return counts;
+}
+
 // Create (/admin/tasks/new) and edit (/admin/tasks/:id/edit) share this form.
 function TaskFormPage() {
   const { id } = useParams();
@@ -25,12 +36,17 @@ function TaskFormPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [original, setOriginal] = useState(null); // loaded task, to send only what changed
   const [contributors, setContributors] = useState([]);
+  const [openCounts, setOpenCounts] = useState({});
   const [errors, setErrors] = useState({});
+  const [loadError, setLoadError] = useState('');
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError('');
     Promise.all([getUsers(), isEdit ? getTask(id) : null])
       .then(([usersData, taskData]) => {
         setContributors(usersData.users.filter((user) => user.role === 'contributor'));
@@ -39,9 +55,13 @@ function TaskFormPage() {
           setOriginal(toForm(taskData.task));
         }
       })
-      .catch((err) => setServerError(err.message))
+      .catch((err) => setLoadError(err.message))
       .finally(() => setLoading(false));
-  }, [id, isEdit]);
+    // Workload is a hint only: the form works without it.
+    getTasks()
+      .then((data) => setOpenCounts(countOpenTasks(data.tasks)))
+      .catch(() => {});
+  }, [id, isEdit, reloadKey]);
 
   const handleChange = (event) => setForm({ ...form, [event.target.name]: event.target.value });
 
@@ -52,7 +72,7 @@ function TaskFormPage() {
     const deadlineChanged = !isEdit || form.deadline !== original.deadline;
     const validationErrors = validateTaskForm(form, { checkFuture: deadlineChanged });
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    if (Object.keys(validationErrors).length > 0) return focusFirstError(validationErrors, FIELDS);
 
     const payload = {
       title: form.title.trim(),
@@ -69,54 +89,77 @@ function TaskFormPage() {
       : payload;
 
     if (isEdit && Object.keys(changes).length === 0) {
-      navigate(`/tasks/${id}`);
+      navigate(`/tasks/${id}`, { state: { flash: 'No changes to save.' } });
       return;
     }
 
     setSubmitting(true);
     try {
       const { task } = isEdit ? await updateTask(id, changes) : await createTask(changes);
-      navigate(`/tasks/${task.id}`);
+      const assignee = contributors.find((user) => user.id === form.assignedTo);
+      const flash = isEdit
+        ? 'Changes saved.'
+        : `Task created${assignee ? ` and assigned to ${assignee.name}. They've been notified` : ''}.`;
+      navigate(`/tasks/${task.id}`, { state: { flash } });
     } catch (err) {
       setErrors(err.errors || {});
       setServerError(err.message);
       setSubmitting(false);
+      if (err.errors) focusFirstError(err.errors, FIELDS);
     }
   }
 
-  if (loading) return <p className="p-6 text-center text-slate-500">Loading…</p>;
+  const cancelTo = isEdit ? `/tasks/${id}` : '/admin/tasks';
+  const header = (
+    <PageHeader
+      back={<BackLink to={cancelTo}>{isEdit ? 'Back to task' : 'Back to tasks'}</BackLink>}
+      title={isEdit ? 'Edit task' : 'New task'}
+      description={isEdit ? 'Change the details or reassign the task.' : 'Describe the work and choose who does it.'}
+    />
+  );
+
+  if (loading) return <LoadingState className="py-24" />;
+  if (loadError) {
+    return (
+      <PageContainer size="sm">
+        {header}
+        <ErrorState message={loadError} onRetry={() => setReloadKey((key) => key + 1)} />
+      </PageContainer>
+    );
+  }
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <h1 className="mb-4 text-2xl font-semibold text-slate-900">{isEdit ? 'Edit task' : 'New task'}</h1>
+    <PageContainer size="sm">
+      {header}
 
-      {serverError && (
-        <p role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {serverError}
-        </p>
-      )}
+      {serverError && <Alert className="mb-4">{serverError}</Alert>}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
-        <FormField label="Title" name="title" value={form.title} onChange={handleChange} error={errors.title} />
-        <FormField label="Description" name="description" as="textarea" rows={5}
-          value={form.description} onChange={handleChange} error={errors.description} />
+      <Card as="form" onSubmit={handleSubmit} noValidate className="space-y-5 p-5 sm:p-6">
+        <FormField label="Title" name="title" value={form.title} onChange={handleChange} error={errors.title} maxLength={120} />
+        <div>
+          <FormField label="Description" name="description" as="textarea" rows={5}
+            hint="What needs to be done, and what evidence will prove it."
+            value={form.description} onChange={handleChange} error={errors.description} />
+          <p className={`mt-1 text-right text-xs ${form.description.length > 2000 ? 'text-red-600' : 'text-slate-500'}`}>
+            {form.description.length}/2000
+          </p>
+        </div>
 
         <FormField label="Assign to" name="assignedTo" as="select"
+          hint={contributors.length > 0 ? 'Open task counts are shown to help balance the work.' : undefined}
           value={form.assignedTo} onChange={handleChange} error={errors.assignedTo}>
           <option value="">Choose a contributor</option>
           {contributors.map((user) => (
             <option key={user.id} value={user.id}>
-              {user.name} ({user.email})
+              {user.name} ({user.email}){openCounts[user.id] ? ` · ${openCounts[user.id]} open` : ''}
             </option>
           ))}
         </FormField>
         {contributors.length === 0 && (
-          <p className="-mt-2 text-sm text-amber-700">
-            There are no contributors yet. New accounts are contributors by default.
-          </p>
+          <Alert tone="warning">There are no contributors yet. New accounts are contributors by default.</Alert>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <FormField label="Priority" name="priority" as="select"
             value={form.priority} onChange={handleChange} error={errors.priority}>
             {TASK_PRIORITIES.map((priority) => <option key={priority}>{priority}</option>)}
@@ -127,21 +170,18 @@ function TaskFormPage() {
 
         {isEdit && (
           <p className="text-xs text-slate-500">
-            Status isn't edited here: it follows the contributor's evidence and the review decision.
+            Status isn&apos;t edited here: it follows the contributor&apos;s evidence and the review decision.
           </p>
         )}
 
-        <div className="flex items-center gap-3 pt-2">
-          <button type="submit" disabled={submitting}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60">
+        <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+          <ButtonLink to={cancelTo} variant="secondary">Cancel</ButtonLink>
+          <Button type="submit" disabled={submitting} busy={submitting}>
             {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Create task'}
-          </button>
-          <Link to={isEdit ? `/tasks/${id}` : '/admin'} className="text-sm text-slate-600 hover:underline">
-            Cancel
-          </Link>
+          </Button>
         </div>
-      </form>
-    </main>
+      </Card>
+    </PageContainer>
   );
 }
 

@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import FormField from '../components/FormField';
+import { useNavigate, useParams } from 'react-router';
+import FormField, { focusFirstError } from '../components/FormField';
+import { Alert, BackLink, Button, Card, ErrorState, LoadingState, PageContainer, PageHeader } from '../components/ui';
 import { getSubmissions, getTask, submitEvidence } from '../services/api';
 import { EVIDENCE_TYPES, formatBytes, getSubmitBlocker, validateEvidenceForm } from '../utils/submissions';
+
+const DESCRIPTIONS = {
+  image: 'A screenshot or photo',
+  pdf: 'A report or document',
+  url: 'A deployed page, pull request…',
+};
 
 function SubmitEvidencePage() {
   const { id } = useParams();
@@ -11,6 +18,7 @@ function SubmitEvidencePage() {
   const [task, setTask] = useState(null);
   const [submissions, setSubmissions] = useState([]);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [form, setForm] = useState({ type: 'image', file: null, url: '', description: '' });
   const [errors, setErrors] = useState({});
@@ -18,13 +26,14 @@ function SubmitEvidencePage() {
   const [progress, setProgress] = useState(null); // null when not uploading
 
   useEffect(() => {
+    setLoadError('');
     Promise.all([getTask(id), getSubmissions(id)])
       .then(([taskData, submissionData]) => {
         setTask(taskData.task);
         setSubmissions(submissionData.submissions);
       })
       .catch((err) => setLoadError(err.message));
-  }, [id]);
+  }, [id, reloadKey]);
 
   const update = (changes) => setForm((current) => ({ ...current, ...changes }));
 
@@ -34,7 +43,9 @@ function SubmitEvidencePage() {
 
     const validationErrors = validateEvidenceForm(form);
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    if (Object.keys(validationErrors).length > 0) {
+      return focusFirstError(validationErrors, form.type === 'url' ? ['url', 'description'] : ['file', 'description']);
+    }
 
     const data = new FormData();
     data.append('type', form.type);
@@ -45,7 +56,10 @@ function SubmitEvidencePage() {
     setProgress(0);
     try {
       const { submission } = await submitEvidence(id, data, setProgress);
-      navigate(`/submissions/${submission.id}`, { replace: true });
+      navigate(`/submissions/${submission.id}`, {
+        replace: true,
+        state: { flash: `Version ${submission.version} submitted. A reviewer will check it, and you'll be notified of the decision.` },
+      });
     } catch (err) {
       // Keep the form filled in so the contributor can fix it or retry.
       setErrors(err.errors || {});
@@ -54,21 +68,23 @@ function SubmitEvidencePage() {
     }
   }
 
-  const backLink = (
-    <Link to={`/tasks/${id}`} className="text-sm text-slate-600 hover:underline">
-      ← Back to task
-    </Link>
-  );
+  const backLink = <BackLink to={`/tasks/${id}`}>Back to task</BackLink>;
 
   if (loadError) {
     return (
-      <main className="mx-auto max-w-2xl p-6">
+      <PageContainer size="sm">
         {backLink}
-        <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>
-      </main>
+        <div className="mt-4">
+          {/not found/i.test(loadError) ? (
+            <Alert title={loadError} />
+          ) : (
+            <ErrorState message={loadError} onRetry={() => setReloadKey((key) => key + 1)} />
+          )}
+        </div>
+      </PageContainer>
     );
   }
-  if (!task) return <p className="p-6 text-center text-slate-500">Loading…</p>;
+  if (!task) return <LoadingState className="py-24" />;
 
   const blocker = getSubmitBlocker(task, submissions);
   const latest = submissions[0];
@@ -76,33 +92,29 @@ function SubmitEvidencePage() {
   const rule = EVIDENCE_TYPES[form.type];
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      {backLink}
-      <h1 className="mt-4 text-2xl font-semibold text-slate-900">Submit evidence</h1>
-      <p className="mt-1 text-slate-600">
-        For <span className="font-medium">{task.title}</span> · version {(latest?.version || 0) + 1}
-      </p>
+    <PageContainer size="sm">
+      <PageHeader back={backLink} title="Submit evidence"
+        description={<>For <span className="font-medium text-slate-900">{task.title}</span> · version {(latest?.version || 0) + 1}</>} />
 
       {blocker ? (
-        <p role="status" className="mt-6 rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-700">{blocker}</p>
+        <p role="status" className="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">{blocker}</p>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5 rounded-lg border border-slate-200 bg-white p-6">
+        <Card as="form" onSubmit={handleSubmit} noValidate className="space-y-6 p-5 sm:p-6">
           {latest?.status === 'Rejected' && (
-            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              Version {latest.version} was rejected. Submit a corrected version below; the earlier one stays in the history.
+            <Alert tone="warning" title={`Version ${latest.version} was rejected`}>
+              Submit a corrected version below; the earlier one stays in the history.
               {latest.review?.reason && <span className="mt-1 block">Reason: {latest.review.reason}</span>}
-            </p>
+            </Alert>
           )}
 
-          {serverError && (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{serverError}</p>
-          )}
+          {serverError && <Alert>{serverError}</Alert>}
 
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-slate-700">Evidence type</legend>
-            <div className="flex gap-4">
+            <div className="grid gap-2 sm:grid-cols-3">
               {Object.entries(EVIDENCE_TYPES).map(([type, { label }]) => (
-                <label key={type} className="flex items-center gap-2 text-sm">
+                <label key={type}
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-300 bg-white p-3 text-sm hover:border-slate-400 has-checked:border-brand-500 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-500 has-disabled:cursor-not-allowed has-disabled:opacity-60">
                   <input
                     type="radio"
                     name="type"
@@ -113,56 +125,62 @@ function SubmitEvidencePage() {
                       update({ type, file: null });
                       setErrors({});
                     }}
+                    aria-label={label}
+                    aria-describedby={`type-${type}-hint`}
+                    className="mt-0.5 accent-brand-600"
                   />
-                  {label}
+                  <span>
+                    <span className="block font-medium text-slate-900">{label}</span>
+                    <span id={`type-${type}-hint`} className="block text-xs text-slate-500">{DESCRIPTIONS[type]}</span>
+                  </span>
                 </label>
               ))}
             </div>
           </fieldset>
 
           {form.type === 'url' ? (
-            <FormField label="Link" name="url" type="url" placeholder="https://"
+            <FormField label="Link" name="url" type="url" placeholder="https://" hint={rule.hint}
               value={form.url} disabled={uploading} error={errors.url}
               onChange={(event) => update({ url: event.target.value })} />
           ) : (
-            <div>
-              {/* key resets the input when switching between image and PDF */}
-              <FormField key={form.type} label={`${rule.label} file`} name="file" type="file" accept={rule.accept}
-                disabled={uploading} error={errors.file}
-                onChange={(event) => update({ file: event.target.files[0] || null })} />
-              <p className="mt-1 text-xs text-slate-500">
-                {form.file ? `${form.file.name} · ${formatBytes(form.file.size)}` : rule.hint}
-              </p>
-            </div>
+            // key resets the input when switching between image and PDF
+            <FormField key={form.type} label={`${rule.label} file`} name="file" type="file" accept={rule.accept}
+              disabled={uploading} error={errors.file}
+              hint={form.file ? `${form.file.name} · ${formatBytes(form.file.size)}` : rule.hint}
+              onChange={(event) => update({ file: event.target.files[0] || null })} />
           )}
 
           <div>
             <FormField label="Description (optional)" name="description" as="textarea" rows={4}
               value={form.description} disabled={uploading} error={errors.description}
-              placeholder="What does this evidence show?"
+              placeholder="What does this evidence show? Anything the reviewer should know?"
               onChange={(event) => update({ description: event.target.value })} />
-            <p className="mt-1 text-right text-xs text-slate-500">{form.description.length}/1000</p>
+            <p className={`mt-1 text-right text-xs ${form.description.length > 1000 ? 'text-red-600' : 'text-slate-500'}`}>
+              {form.description.length}/1000
+            </p>
           </div>
 
           {uploading && (
             <div>
               <div className="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar"
                 aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-                <div className="h-full bg-slate-900 transition-all" style={{ width: `${progress}%` }} />
+                <div className="h-full bg-brand-600 transition-[width] motion-reduce:transition-none" style={{ width: `${progress}%` }} />
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-500" aria-live="polite">
                 {progress < 100 ? `Uploading… ${progress}%` : 'Processing…'}
               </p>
             </div>
           )}
 
-          <button type="submit" disabled={uploading}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60">
-            {uploading ? 'Submitting…' : 'Submit evidence'}
-          </button>
-        </form>
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+            <Button variant="secondary" disabled={uploading} onClick={() => navigate(`/tasks/${id}`)}>Cancel</Button>
+            <Button type="submit" disabled={uploading} busy={uploading}>
+              {uploading ? 'Submitting…' : 'Submit evidence'}
+            </Button>
+          </div>
+        </Card>
       )}
-    </main>
+    </PageContainer>
   );
 }
 

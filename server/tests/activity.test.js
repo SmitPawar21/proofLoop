@@ -381,3 +381,52 @@ describe('Notifications', () => {
     expect(await messages(cam.token)).toEqual([]);
   });
 });
+
+describe('Recent activity feed (admin overview)', () => {
+  const feed = (token, query = '') => request(app).get(`/api/activity${query}`).set(auth(token));
+
+  it('lists the latest records across all tasks, newest first, with task titles', async () => {
+    const one = (await api.createTask({ title: 'First' })).body.task;
+    const two = (await api.createTask({ title: 'Second', assignedTo: dee.id })).body.task;
+    await api.submit(one.id);
+
+    const res = await feed(admin.token);
+    expect(res.status).toBe(200);
+    expect(res.body.activity.map((entry) => [entry.action, entry.task.title, entry.actor.name])).toEqual([
+      ['submission.submitted', 'First', 'contributor user'],
+      ['task.assigned', 'Second', 'admin user'],
+      ['task.created', 'Second', 'admin user'],
+      ['task.assigned', 'First', 'admin user'],
+      ['task.created', 'First', 'admin user'],
+    ]);
+    expect(res.body.activity[1].task.id).toBe(two.id);
+  });
+
+  it('keeps records of deleted tasks, with the task left empty', async () => {
+    const task = (await api.createTask({ title: 'Doomed' })).body.task;
+    await request(app).delete(`/api/tasks/${task.id}`).set(auth(admin.token));
+
+    const [latest] = (await feed(admin.token)).body.activity;
+    expect(latest).toMatchObject({ action: 'task.deleted', task: null, details: { title: 'Doomed' } });
+  });
+
+  it('defaults to 20 records and caps the limit at 50', async () => {
+    for (let i = 0; i < 13; i++) await api.createTask({ title: `T${i}` }); // 26 records
+
+    expect((await feed(admin.token)).body.activity).toHaveLength(20);
+    expect((await feed(admin.token, '?limit=5')).body.activity).toHaveLength(5);
+    expect((await feed(admin.token, '?limit=500')).body.activity).toHaveLength(26);
+    expect((await feed(admin.token, '?limit=abc')).body.activity).toHaveLength(20);
+    expect((await feed(admin.token, '?limit=0')).body.activity).toHaveLength(1);
+  });
+
+  it('is for admins only', async () => {
+    await api.createTask({ title: 'T' });
+
+    for (const user of [cam, rui]) expect((await feed(user.token)).status).toBe(403);
+    expect((await request(app).get('/api/activity')).status).toBe(401);
+    for (const method of ['post', 'patch', 'delete']) {
+      expect((await request(app)[method]('/api/activity').set(auth(admin.token))).status).toBe(404);
+    }
+  });
+});

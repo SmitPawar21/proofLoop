@@ -77,6 +77,6 @@ describe('Reviewer dashboard', () => {
     signInAs(users[role]);
     renderApp('/reviewer');
 
-    expect(await screen.findByRole('heading', { name: role === 'admin' ? 'Tasks' : 'My tasks' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: role === 'admin' ? 'Overview' : 'My tasks' })).toBeInTheDocument();
   });
 });

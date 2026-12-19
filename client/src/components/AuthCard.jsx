@@ -1,18 +1,26 @@
+import { useEffect } from 'react';
+import { Alert } from './ui';
+
 // Shared layout for the login and register forms.
-function AuthCard({ title, error, children, footer }) {
+function AuthCard({ title, subtitle, error, children, footer }) {
+  useEffect(() => {
+    document.title = `${title} · ProofLoop`;
+  }, [title]);
+
   return (
-    <main className="flex justify-center p-6">
-      <section className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="mb-4 text-xl font-semibold text-slate-900">{title}</h1>
-        {error && (
-          <p role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        {children}
-        <p className="mt-4 text-sm text-slate-600">{footer}</p>
+    <div className="flex justify-center px-4 py-12 sm:py-20">
+      <section className="w-full max-w-sm">
+        <div className="mb-6 text-center">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
+        </div>
+        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+          {error && <Alert className="mb-4">{error}</Alert>}
+          {children}
+        </div>
+        <p className="mt-6 text-center text-sm text-slate-600">{footer}</p>
       </section>
-    </main>
+    </div>
   );
 }
 

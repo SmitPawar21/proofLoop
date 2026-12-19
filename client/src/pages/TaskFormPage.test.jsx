@@ -128,7 +128,7 @@ describe('Edit task form', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     // Saving opens the details page.
-    expect(await screen.findByRole('link', { name: '← Back to tasks' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Back to tasks' })).toBeInTheDocument();
     expect(requestBody(fetchMock, 'PATCH', '/api/tasks/t1')).toEqual({ title: 'Renamed' });
     // Status is not editable: it follows evidence and reviews.
     expect(screen.queryByLabelText('Status')).not.toBeInTheDocument();

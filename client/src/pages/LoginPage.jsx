@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import AuthCard from '../components/AuthCard';
-import FormField from '../components/FormField';
+import FormField, { focusFirstError } from '../components/FormField';
+import { Button } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { getHomePath, validateLogin } from '../utils/auth';
+
+const FIELDS = ['email', 'password'];
 
 function LoginPage() {
   const { login } = useAuth();
@@ -23,7 +26,7 @@ function LoginPage() {
 
     const validationErrors = validateLogin(form);
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    if (Object.keys(validationErrors).length > 0) return focusFirstError(validationErrors, FIELDS);
 
     setSubmitting(true);
     try {
@@ -40,11 +43,12 @@ function LoginPage() {
   return (
     <AuthCard
       title="Log in"
+      subtitle="Welcome back to ProofLoop."
       error={serverError}
       footer={
         <>
           No account?{' '}
-          <Link to="/register" className="font-medium text-slate-900 underline">
+          <Link to="/register" className="font-medium text-brand-700 hover:underline">
             Register
           </Link>
         </>
@@ -55,10 +59,9 @@ function LoginPage() {
           value={form.email} onChange={handleChange} error={errors.email} />
         <FormField label="Password" name="password" type="password" autoComplete="current-password"
           value={form.password} onChange={handleChange} error={errors.password} />
-        <button type="submit" disabled={submitting}
-          className="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60">
+        <Button type="submit" disabled={submitting} busy={submitting} className="w-full">
           {submitting ? 'Logging in…' : 'Log in'}
-        </button>
+        </Button>
       </form>
     </AuthCard>
   );

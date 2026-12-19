@@ -24,6 +24,8 @@ Each record stores `actor`, `action`, `task`, `submission` (when there is one), 
 
 **Immutability.** The API has no route that creates, changes or deletes audit records: the only one is `GET /api/tasks/:id/activity`. The model also refuses every update and delete operation (`updateOne`, `findOneAndUpdate`, `deleteMany`, a second `save()` and so on), so application code can't alter history by mistake either. Records are kept when their task is deleted.
 
+**Admin feed.** `GET /api/activity?limit=20` (admins only, at most 50) returns the latest records across all tasks, with each task's title. It feeds "Recent activity" on the admin overview. Records of deleted tasks come back with `task: null`, and the title is in `details`.
+
 **Visibility.** `GET /api/tasks/:id/activity` uses the same visibility check as `GET /api/tasks/:id`. Anyone who can see a task sees its full history, newest first, and everyone else gets a 404. The task details page shows it in an "Activity" section.
 
 ## Dashboard statistics
@@ -44,7 +46,7 @@ Each record stores `actor`, `action`, `task`, `submission` (when there is one), 
 
 Each role uses at most two aggregation queries, run in parallel (`$group` by status, plus a `$facet` for the overdue count or the reviewer's own decisions). Rejected counts include every rejected version, so a submission rejected twice counts twice.
 
-The numbers appear as a row of tiles on the admin task dashboard (`/admin`), the contributor dashboard (`/contributor`) and the review dashboard (`/reviewer`). The admin row reloads after a task is deleted on that page.
+The numbers appear as a row of tiles on the admin overview (`/admin`), the contributor dashboard (`/contributor`) and the review queue (`/reviewer`).
 
 ## Notifications
 

@@ -54,7 +54,7 @@ describe('Review details page', () => {
   it('shows the evidence, the description and the earlier versions with their reasons', async () => {
     await openAsReviewer();
 
-    expect(screen.getByRole('link', { name: 'https://example.com/demo' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open link (opens in a new tab)' })).toHaveAttribute('href', 'https://example.com/demo');
     expect(screen.getByText('Fixed the footer')).toBeInTheDocument();
     expect(screen.getByText('Awaiting review.')).toBeInTheDocument();
 

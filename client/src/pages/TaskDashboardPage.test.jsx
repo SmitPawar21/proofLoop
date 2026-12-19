@@ -15,7 +15,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('Admin task dashboard', () => {
   it('lists every task with assignee, status and overdue indicators', async () => {
     signInAs(users.admin, { 'GET /api/tasks': { body: { tasks } } });
-    renderApp('/admin');
+    renderApp('/admin/tasks');
 
     const row = (await screen.findByRole('link', { name: 'Fix login bug' })).closest('tr');
     expect(within(row).getByText('Cam Contributor')).toBeInTheDocument();
@@ -35,7 +35,7 @@ describe('Admin task dashboard', () => {
       'GET /api/tasks?status=In+Progress&priority=High': { body: { tasks: [] } },
     });
     const user = userEvent.setup();
-    renderApp('/admin');
+    renderApp('/admin/tasks');
     await screen.findByText('No tasks yet.');
 
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'In Progress');
@@ -51,7 +51,7 @@ describe('Admin task dashboard', () => {
       'GET /api/tasks?search=login': { body: { tasks: [tasks[0]] } },
     });
     const user = userEvent.setup();
-    renderApp('/admin');
+    renderApp('/admin/tasks');
     await screen.findByText('No tasks yet.');
 
     await user.type(screen.getByLabelText('Search tasks'), 'login');
@@ -62,25 +62,54 @@ describe('Admin task dashboard', () => {
     expect(searches).toEqual(['/api/tasks?search=login']);
   });
 
-  it('deletes a task after confirmation', async () => {
+  it('deletes a task only after confirming in a dialog', async () => {
     const fetchMock = signInAs(users.admin, {
       'GET /api/tasks': { body: { tasks } },
       'DELETE /api/tasks/t1': { status: 204 },
     });
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     const user = userEvent.setup();
-    renderApp('/admin');
+    renderApp('/admin/tasks');
+    const deleted = () => fetchMock.mock.calls.some(([url, o = {}]) => url === '/api/tasks/t1' && o.method === 'DELETE');
 
     const deleteButton = await screen.findByRole('button', { name: 'Delete Fix login bug' });
     await user.click(deleteButton);
-    expect(fetchMock).not.toHaveBeenCalledWith('/api/tasks/t1', expect.objectContaining({ method: 'DELETE' }));
-    expect(screen.getByRole('link', { name: 'Fix login bug' })).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Delete task?' });
+    expect(dialog).toHaveTextContent('"Fix login bug" and all of its evidence will be permanently deleted');
+    // The safe choice has focus, so Enter doesn't delete by accident.
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(deleteButton).toHaveFocus(); // focus goes back to where it was
+    expect(deleted()).toBe(false);
 
     await user.click(deleteButton);
-    expect(confirm).toHaveBeenCalledTimes(2);
-    expect(fetchMock).toHaveBeenCalledWith('/api/tasks/t1', expect.objectContaining({ method: 'DELETE' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(deleted()).toBe(false);
+
+    await user.click(deleteButton);
+    await user.click(screen.getByRole('button', { name: 'Delete task' }));
+    expect(deleted()).toBe(true);
+    expect(await screen.findByRole('status')).toHaveTextContent('Deleted "Fix login bug".');
     expect(screen.queryByRole('link', { name: 'Fix login bug' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Old report' })).toBeInTheDocument();
+  });
+
+  it('keeps the dialog open and shows the error when deleting fails', async () => {
+    signInAs(users.admin, {
+      'GET /api/tasks': { body: { tasks } },
+      'DELETE /api/tasks/t1': { status: 500, body: { message: 'Database unavailable' } },
+    });
+    const user = userEvent.setup();
+    renderApp('/admin/tasks');
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Fix login bug' }));
+    await user.click(screen.getByRole('button', { name: 'Delete task' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Delete task?' });
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Database unavailable');
+    expect(screen.getByRole('link', { name: 'Fix login bug' })).toBeInTheDocument();
   });
 });
 

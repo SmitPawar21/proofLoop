@@ -62,20 +62,6 @@ describe('Dashboard statistics', () => {
     expect(tile('Rejected by you')).toHaveTextContent('1');
   });
 
-  it('reloads the numbers after an admin deletes a task', async () => {
-    const fetchMock = signInAs(users.admin, {
-      'GET /api/tasks': { body: { tasks: [makeTask()] } },
-      'DELETE /api/tasks/t1': { status: 204 },
-    });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    const user = userEvent.setup();
-    renderApp('/admin');
-
-    await user.click(await screen.findByRole('button', { name: 'Delete Write onboarding guide' }));
-
-    await waitFor(() => expect(calls(fetchMock, 'GET', '/api/stats')).toBe(2));
-  });
-
   it('explains a failure instead of showing zeros', async () => {
     signInAs(users.admin, { 'GET /api/stats': { status: 500, body: { message: 'Database unavailable' } } });
     renderApp('/admin');

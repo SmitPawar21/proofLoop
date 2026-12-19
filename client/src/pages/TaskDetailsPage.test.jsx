@@ -25,14 +25,16 @@ describe('Task details page', () => {
       'GET /api/tasks/t1': { body: { task } },
       'DELETE /api/tasks/t1': { status: 204 },
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const user = userEvent.setup();
     renderApp('/tasks/t1');
 
     expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/admin/tasks/t1/edit');
     await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Delete task?' })).getByRole('button', { name: 'Delete task' }));
 
+    // Back on the task list, with a confirmation.
     expect(await screen.findByRole('heading', { name: 'Tasks' })).toBeInTheDocument();
+    expect(screen.getByText('Deleted "Write onboarding guide".')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/tasks/t1', expect.objectContaining({ method: 'DELETE' }));
   });
 
@@ -70,7 +72,7 @@ describe('Task details page', () => {
     renderApp('/tasks/t9');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Task not found');
-    expect(screen.getByRole('link', { name: '← Back to tasks' })).toHaveAttribute('href', '/contributor');
+    expect(screen.getByRole('link', { name: 'Back to tasks' })).toHaveAttribute('href', '/contributor');
   });
 
   it('requires login', async () => {

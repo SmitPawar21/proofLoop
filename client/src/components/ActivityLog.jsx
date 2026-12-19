@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { getTaskActivity } from '../services/api';
 import { formatDate } from '../utils/tasks';
+import { EmptyState, ErrorState, LoadingState, Section } from './ui';
 
 function describeChanges(changes = {}) {
   return Object.entries(changes)
@@ -40,45 +42,78 @@ export function describeActivity({ action, details = {} }) {
   }
 }
 
+// Colour-coded dot per kind of event; the sentence itself carries the meaning.
+function dotClass(action) {
+  if (action === 'submission.approved') return 'bg-green-600';
+  if (action === 'submission.rejected' || action === 'task.deleted') return 'bg-red-500';
+  if (action.startsWith('submission.')) return 'bg-amber-500';
+  return 'bg-slate-400';
+}
+
+// A timeline of audit records. With `showTask`, each entry also names its task
+// (used by the admin overview, where records come from many tasks).
+export function ActivityList({ activity, showTask = false, label = 'Activity' }) {
+  return (
+    <ol aria-label={label} className="space-y-4">
+      {activity.map((entry) => (
+        <li key={entry.id} className="relative flex gap-3 text-sm">
+          <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dotClass(entry.action)}`} />
+          <div className="min-w-0">
+            <p className="text-slate-800">
+              <span className="font-medium text-slate-900">{entry.actor?.name || 'Deleted user'}</span> {describeActivity(entry)}
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {showTask && (
+                <>
+                  {entry.task?.id ? (
+                    <Link to={`/tasks/${entry.task.id}`} className="font-medium text-slate-600 hover:text-brand-700 hover:underline">
+                      {entry.task.title}
+                    </Link>
+                  ) : (
+                    <span>{entry.details?.title || 'Deleted task'} (deleted)</span>
+                  )}
+                  {' · '}
+                </>
+              )}
+              <time dateTime={entry.createdAt}>{formatDate(entry.createdAt)}</time>
+            </p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 // The task's audit trail, newest first. Read-only: records are written by the server.
 function ActivityLog({ taskId, refreshKey }) {
   const [activity, setActivity] = useState(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let active = true;
+    setError('');
     getTaskActivity(taskId)
-      .then((data) => active && (setActivity(data.activity), setError('')))
+      .then((data) => active && setActivity(data.activity))
       .catch((err) => active && setError(err.message));
     return () => {
       active = false;
     };
-  }, [taskId, refreshKey]);
+  }, [taskId]);
+
+  useEffect(load, [load, refreshKey]);
 
   return (
-    <section className="mt-6 rounded-lg border border-slate-200 bg-white p-6" aria-labelledby="activity-heading">
-      <h2 id="activity-heading" className="mb-4 text-lg font-semibold text-slate-900">Activity</h2>
+    <Section id="activity-heading" title="Activity" className="mt-6">
       {error ? (
-        <p className="text-sm text-red-700">{error}</p>
+        <ErrorState message={error} onRetry={load} />
       ) : !activity ? (
-        <p className="text-sm text-slate-500">Loading activity…</p>
+        <LoadingState className="py-6" label="Loading activity…" />
       ) : activity.length === 0 ? (
-        <p className="text-sm text-slate-500">No activity recorded yet.</p>
+        <EmptyState title="No activity recorded yet." />
       ) : (
-        <ol aria-label="Activity" className="space-y-3 border-l border-slate-200 pl-4">
-          {activity.map((entry) => (
-            <li key={entry.id} className="text-sm">
-              <p className="text-slate-800">
-                <span className="font-medium">{entry.actor?.name || 'Deleted user'}</span> {describeActivity(entry)}
-              </p>
-              <p className="text-xs text-slate-500">
-                <time dateTime={entry.createdAt}>{formatDate(entry.createdAt)}</time>
-              </p>
-            </li>
-          ))}
-        </ol>
+        <ActivityList activity={activity} />
       )}
-    </section>
+    </Section>
   );
 }
 

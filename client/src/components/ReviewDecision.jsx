@@ -12,7 +12,7 @@ function ReviewDecision({ review, compact = false }) {
   }
 
   return (
-    <div className={`rounded-md border px-4 py-3 text-sm ${rejected ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50'}`}>
+    <div className={`rounded-md border-l-4 px-4 py-3 text-sm ${rejected ? 'border-red-500 bg-red-50' : 'border-green-600 bg-green-50'}`}>
       <p className={`font-medium ${rejected ? 'text-red-800' : 'text-green-800'}`}>
         {review.decision} by {review.reviewer?.name || 'a reviewer'} on {formatDate(review.reviewedAt)}
       </p>

@@ -222,6 +222,6 @@ describe('When submitting is allowed', () => {
     signInAs(users[role]);
     renderApp('/tasks/t1/submit');
 
-    expect(await screen.findByRole('heading', { name: role === 'admin' ? 'Tasks' : 'Reviews' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: role === 'admin' ? 'Overview' : 'Review queue' })).toBeInTheDocument();
   });
 });

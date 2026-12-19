@@ -22,15 +22,14 @@ function HealthStatus() {
   const dbConnected = health.database === 'connected';
 
   return (
-    <ul className="space-y-1 text-sm">
-      <li>
-        API: <span className="font-medium text-green-600">{health.status}</span>
+    <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+      <li className="flex items-center gap-2">
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-green-600" />
+        API: <span className="font-medium text-slate-900">{health.status}</span>
       </li>
-      <li>
-        Database:{' '}
-        <span className={`font-medium ${dbConnected ? 'text-green-600' : 'text-amber-600'}`}>
-          {health.database}
-        </span>
+      <li className="flex items-center gap-2">
+        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dbConnected ? 'bg-green-600' : 'bg-amber-500'}`} />
+        Database: <span className="font-medium text-slate-900">{health.database}</span>
       </li>
     </ul>
   );
