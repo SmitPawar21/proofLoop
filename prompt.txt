@@ -1,0 +1,76 @@
+We are building **ProofLoop**, a MERN-stack application for evidence-based task verification.
+
+### Project objective
+Organizations assign tasks to contributors. Contributors submit evidence of completion, and reviewers verify the evidence by approving or rejecting it.
+
+We will develop this application incrementally. Implement ONLY Stage 1.
+
+### Stage 1: Project Foundation
+
+**Technology stack**
+- React + Vite
+- Tailwind CSS
+- Node.js + Express.js
+- MongoDB + Mongoose
+- JavaScript (avoid TypeScript for this project)
+
+### Requirements
+
+1. Create separate `client` and `server` directories.
+2. Initialize the React frontend using Vite.
+3. Configure Tailwind CSS.
+4. Initialize the Express backend.
+5. Establish a MongoDB connection using Mongoose.
+6. Use environment variables for configuration.
+7. Create a basic health-check endpoint: `GET /api/health`.
+8. Implement basic centralized Express error handling.
+9. Configure appropriate CORS settings.
+10. Add `.gitignore` and `.env.example`.
+
+### Expected structure
+
+Keep the structure simple and maintainable. Use folders such as:
+- config
+- routes
+- controllers
+- models
+- middleware
+- components
+- pages
+- services
+
+Do not create empty folders or unnecessary files.
+
+### Testing requirements
+Write tests to verify:
+- Health-check endpoint.
+- Server error handling.
+- MongoDB connection configuration.
+- Basic frontend rendering.
+
+Use Jest + Supertest for backend testing and Vitest + React Testing Library for frontend testing.
+
+### Documentation
+
+Create:
+- `docs/PROJECT.md`: Brief project objective, problem statement and core workflow.
+- `docs/ARCHITECTURE.md`: Basic architecture and folder structure.
+
+Keep documentation short and human-written.
+
+### Strict development rules
+- Do not implement authentication yet.
+- Do not implement any business features.
+- Do not add Redux, Docker, Redis or microservices.
+- Avoid unnecessary abstractions and dependencies.
+- Do not generate excessive boilerplate.
+- Prefer straightforward, readable code.
+
+### Completion requirements
+
+1. Run the application.
+2. Run all tests.
+3. Fix any failing tests.
+4. Explain the folder structure and important implementation decisions.
+5. List all commands needed to start the application.
+6. Mention any remaining limitations.
